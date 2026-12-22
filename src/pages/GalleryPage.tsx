@@ -64,7 +64,7 @@ export function GalleryPage() {
           <button
             type="button"
             onClick={() => setSelectedEvent('all')}
-            className={`px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0 ${
+            className={`max-w-full whitespace-normal break-words px-4 py-2 text-left text-xs font-semibold leading-snug ${
               selectedEvent === 'all' ? 'clay-btn-primary' : 'clay-btn-secondary'
             }`}
           >
@@ -75,7 +75,7 @@ export function GalleryPage() {
               key={slug}
               type="button"
               onClick={() => setSelectedEvent(slug)}
-              className={`px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0 ${
+              className={`max-w-full whitespace-normal break-words px-4 py-2 text-left text-xs font-semibold leading-snug ${
                 selectedEvent === slug ? 'clay-btn-primary' : 'clay-btn-secondary'
               }`}
             >
