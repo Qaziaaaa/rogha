@@ -8,3 +8,5 @@ coverage/
 !.env.example
 server_private/
 public/uploads/
+
+.vercel/

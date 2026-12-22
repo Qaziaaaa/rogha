@@ -449,7 +449,7 @@ export async function initStore(): Promise<void> {
     let client: MongoClient | null = null;
     try {
       client = new MongoClient(uri, {
-        serverSelectionTimeoutMS: 6000,
+        serverSelectionTimeoutMS: 15000,
         maxPoolSize: 5,
       });
       await client.connect();

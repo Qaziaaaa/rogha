@@ -22,7 +22,7 @@ An intellectual community club bringing curious and thoughtful minds together fo
 **Prerequisites:** Node.js
 
 1. Install dependencies:
-   `npm install --legacy-peer-deps`
+   `npm install`
 2. Copy `.env.example` to `.env` and configure the required values (optional for local in-memory mode):
    - `APP_URL` — public base URL of the app
    - `MONGODB_URI` — MongoDB connection string
