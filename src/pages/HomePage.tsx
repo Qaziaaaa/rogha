@@ -36,8 +36,49 @@ export function HomePage() {
         }}
       />
       {/* 1. Editorial Community Salon Masthead Hero */}
-      <section className="py-14 md:py-22 lg:py-24">
-        <div className="mx-auto max-w-4xl text-center">
+      <section className="hero-stage relative isolate pb-12 pt-16 md:pb-16 md:pt-12 lg:pb-20 lg:pt-16">
+        <div className="relative">
+          <div aria-hidden="true" className="hero-ornaments">
+          <div className="hero-halo" />
+          <img
+            src="/assets/hero/bab-e-khyber.webp"
+            alt=""
+            width={760}
+            height={543}
+            draggable={false}
+            decoding="async"
+            className="hero-ornament hero-ornament--archway"
+          />
+          <img
+            src="/assets/hero/heritage-lantern.webp"
+            alt=""
+            width={242}
+            height={460}
+            draggable={false}
+            decoding="async"
+            className="hero-ornament hero-ornament--lantern"
+          />
+          <img
+            src="/assets/hero/vintage-book.webp"
+            alt=""
+            width={680}
+            height={551}
+            draggable={false}
+            decoding="async"
+            className="hero-ornament hero-ornament--book"
+          />
+          <img
+            src="/assets/hero/kahwa-teapot.webp"
+            alt=""
+            width={640}
+            height={587}
+            draggable={false}
+            decoding="async"
+            className="hero-ornament hero-ornament--teapot"
+          />
+          </div>
+
+          <div className="relative z-10 mx-auto max-w-4xl text-center">
           <div className="flex items-center justify-center gap-4 text-xs font-medium tracking-[0.06em] text-[#755E4D]">
             <span className="hidden h-px w-12 bg-[#D6C3A5] sm:block" aria-hidden="true" />
             <span className="font-pashto text-lg font-semibold tracking-normal text-[#B86128]" dir="rtl">
@@ -45,8 +86,8 @@ export function HomePage() {
             </span>
             <span aria-hidden="true">·</span>
             <span className="uppercase">{settings.city || 'Peshawar, Pakistan'}</span>
-            <span aria-hidden="true" className="hidden sm:inline">·</span>
-            <span className="hidden uppercase sm:inline">A Community Club of Intellectuals</span>
+            <span aria-hidden="true" className="hidden lg:inline">·</span>
+            <span className="hidden uppercase lg:inline">A Community Club of Intellectuals</span>
             <span className="hidden h-px w-12 bg-[#D6C3A5] sm:block" aria-hidden="true" />
           </div>
 
@@ -81,9 +122,10 @@ export function HomePage() {
             </Link>
           </div>
         </div>
+        </div>
 
         {/* Horizontal Salon Dispatch Bar */}
-        <div className="mx-auto mt-14 max-w-4xl">
+        <div className="relative z-10 mx-auto mt-28 max-w-4xl sm:mt-16 lg:mt-12">
           {loadingPublic ? (
             <div className="clay-surface h-[98px] animate-pulse" />
           ) : featuredUpcoming ? (
