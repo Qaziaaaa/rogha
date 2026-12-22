@@ -15,7 +15,7 @@ An intellectual community club bringing curious and thoughtful minds together fo
 - React 19 + Vite + TypeScript
 - Tailwind CSS
 - Express + MongoDB
-- Firebase hosting/serverless entrypoint (`api/index.ts`)
+- Vercel serverless API entrypoint (`api/index.ts`)
 
 ## Run Locally
 
