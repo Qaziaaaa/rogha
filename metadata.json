@@ -1,0 +1,6 @@
+{
+  "name": "Rogha (روغه)",
+  "description": "An intellectual community club bringing curious and thoughtful minds together for conversations, debates, and gatherings in unconventional spaces.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
