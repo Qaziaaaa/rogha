@@ -1,0 +1,376 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized organizer allowed to manage events, registrations, payments, gallery photos, and site settings.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200,
+          "description": "Verified Google email of the organizer."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Display name of the organizer."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["email", "displayName", "createdAt"]
+    },
+    "Event": {
+      "title": "Event",
+      "description": "A Rogha gathering, conversation, or debate with its own shareable URL slug.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "shortDescription": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 280
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 4000
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "time": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "registrationDeadline": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^(|[0-9]{4}-[0-9]{2}-[0-9]{2})$"
+        },
+        "venueName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "venueAddress": {
+          "type": "string",
+          "maxLength": 280
+        },
+        "venueNote": {
+          "type": "string",
+          "maxLength": 280
+        },
+        "coverImageUrl": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "feeAmount": {
+          "type": "number"
+        },
+        "feeCurrency": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 6
+        },
+        "paymentInstructions": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "totalSeats": {
+          "type": "number"
+        },
+        "confirmedSeats": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["upcoming", "past", "cancelled"]
+        },
+        "published": {
+          "type": "boolean"
+        },
+        "featured": {
+          "type": "boolean"
+        },
+        "discussionThemes": {
+          "type": "array"
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "subtitle",
+        "shortDescription",
+        "description",
+        "date",
+        "time",
+        "registrationDeadline",
+        "venueName",
+        "venueAddress",
+        "venueNote",
+        "coverImageUrl",
+        "feeAmount",
+        "feeCurrency",
+        "paymentInstructions",
+        "totalSeats",
+        "confirmedSeats",
+        "status",
+        "published",
+        "featured",
+        "discussionThemes",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Registration": {
+      "title": "Registration",
+      "description": "Attendee registration and payment verification record. Contains PII and is strictly restricted to admins for read/list/update/delete.",
+      "type": "object",
+      "properties": {
+        "eventSlug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventTitle": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 32
+        },
+        "seatsRequested": {
+          "type": "number"
+        },
+        "affiliation": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "whyAttend": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "paymentReference": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["pending", "verified", "rejected", "free"]
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "referenceCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "eventSlug",
+        "eventTitle",
+        "fullName",
+        "email",
+        "phone",
+        "seatsRequested",
+        "affiliation",
+        "whyAttend",
+        "paymentReference",
+        "paymentStatus",
+        "adminNote",
+        "referenceCode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GalleryPhoto": {
+      "title": "GalleryPhoto",
+      "description": "Published photograph documenting Rogha gatherings.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "caption": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 600
+        },
+        "eventSlug": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "eventTitle": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "takenDate": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "featured": {
+          "type": "boolean"
+        },
+        "published": {
+          "type": "boolean"
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "caption",
+        "imageUrl",
+        "eventSlug",
+        "eventTitle",
+        "takenDate",
+        "featured",
+        "published",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Public contact details, Instagram link, and community copy managed by organizers.",
+      "type": "object",
+      "properties": {
+        "instagramUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "contactEmail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "contactPhone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "communityStatement": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "aboutParagraphs": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "defaultPaymentNote": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "instagramUrl",
+        "contactEmail",
+        "contactPhone",
+        "city",
+        "communityStatement",
+        "aboutParagraphs",
+        "defaultPaymentNote",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Registry of organizer UIDs with administrative access."
+    },
+    "/events/{slug}": {
+      "schema": { "$ref": "#/entities/Event" },
+      "description": "Published and draft gatherings keyed by URL slug."
+    },
+    "/registrations/{registrationId}": {
+      "schema": { "$ref": "#/entities/Registration" },
+      "description": "Attendee registration records with strict admin-only PII access."
+    },
+    "/gallery/{photoId}": {
+      "schema": { "$ref": "#/entities/GalleryPhoto" },
+      "description": "Curated gathering photographs."
+    },
+    "/siteSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Public site identity and contact configuration (general document)."
+    }
+  }
+}
