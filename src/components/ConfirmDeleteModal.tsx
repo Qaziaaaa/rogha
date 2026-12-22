@@ -35,7 +35,7 @@ export function ConfirmDeleteModal({
 
   return (
     <div
-      className="rogha-modal-backdrop fixed inset-0 z-50 flex items-end justify-center bg-[#241309]/70 backdrop-blur-[2px] sm:items-center sm:p-6"
+      className="rogha-modal-backdrop fixed inset-0 z-50 flex items-end justify-center bg-[#241309]/70 p-3 backdrop-blur-[2px] sm:items-center sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-delete-title"
@@ -44,7 +44,7 @@ export function ConfirmDeleteModal({
       }}
     >
       <div
-        className="rogha-sheet-panel clay-surface w-full max-w-md rounded-b-none rounded-t-[24px] px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3 sm:rounded-[18px] sm:p-7"
+        className="rogha-sheet-panel clay-surface w-full max-w-md rounded-[22px] px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 sm:p-7"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Mobile sheet drag handle indicator */}

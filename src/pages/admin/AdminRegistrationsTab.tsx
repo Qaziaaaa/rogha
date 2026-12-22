@@ -197,7 +197,7 @@ export function AdminRegistrationsTab({
 
       {/* Filters */}
       <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
-        <div className="no-scrollbar -mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+        <div className="flex flex-wrap items-center gap-2">
           {(['all', 'pending', 'approved', 'declined'] as const).map((st) => {
             const count =
               st === 'all'
@@ -369,13 +369,13 @@ export function AdminRegistrationsTab({
       {/* One-Tap WhatsApp Confirmation Sheet */}
       {whatsappPrompt ? (
         <div
-          className="rogha-modal-backdrop fixed inset-0 z-50 flex items-end justify-center bg-[#241309]/80 sm:items-center sm:p-6"
+          className="rogha-modal-backdrop fixed inset-0 z-50 flex items-end justify-center bg-[#241309]/80 p-3 sm:items-center sm:p-6"
           role="dialog"
           aria-modal="true"
           onClick={() => setWhatsappPrompt(null)}
         >
           <div
-            className="rogha-sheet-panel clay-surface w-full max-w-lg rounded-b-none rounded-t-[24px] px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3 sm:rounded-[18px] sm:p-7"
+            className="rogha-sheet-panel clay-surface w-full max-w-lg rounded-[22px] px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 sm:p-7"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#D6C3A5] sm:hidden" aria-hidden="true" />
@@ -436,13 +436,13 @@ export function AdminRegistrationsTab({
       {/* Private Screenshot Lightbox Sheet */}
       {lightboxShot ? (
         <div
-          className="rogha-modal-backdrop fixed inset-0 z-50 flex items-end justify-center bg-[#241309]/90 sm:items-center sm:p-8"
+          className="rogha-modal-backdrop fixed inset-0 z-50 flex items-end justify-center bg-[#241309]/90 p-3 sm:items-center sm:p-8"
           role="dialog"
           aria-modal="true"
           onClick={() => setLightboxShot(null)}
         >
           <div
-            className="rogha-sheet-panel clay-surface max-h-[88dvh] w-full max-w-2xl overflow-auto rounded-b-none rounded-t-[24px] px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3 sm:rounded-[18px] sm:p-5"
+            className="rogha-sheet-panel clay-surface max-h-[86dvh] w-full max-w-2xl overflow-auto rounded-[22px] px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 sm:p-5"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#D6C3A5] sm:hidden" aria-hidden="true" />

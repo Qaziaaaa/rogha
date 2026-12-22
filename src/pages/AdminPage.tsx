@@ -308,7 +308,7 @@ export function AdminPage() {
         </div>
       </header>
 
-      <div className="mx-auto max-w-[1160px] px-4 pb-28 pt-4 sm:px-6 md:py-8 md:pb-10 lg:px-8">
+      <div className="mx-auto max-w-[1160px] px-5 pb-32 pt-4 sm:px-6 md:py-8 md:pb-10 lg:px-8">
         {/* Desktop top bar */}
         <header className="clay-surface hidden items-center justify-between gap-4 p-5 md:flex">
           <div className="flex items-center gap-3.5">
@@ -467,7 +467,7 @@ export function AdminPage() {
       {/* Native-style fixed bottom tab bar on mobile */}
       <nav
         aria-label="Mobile organizer navigation"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#DFD0B8] bg-[#FAF5EC]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+        className="fixed inset-x-3 bottom-3 z-40 rounded-[20px] border border-[#DFD0B8] bg-[#FAF5EC]/95 pb-[env(safe-area-inset-bottom)] shadow-[0_12px_30px_-14px_rgba(44,23,11,0.35)] backdrop-blur-md md:hidden"
       >
         <div className="grid grid-cols-4">
           {tabs.map((tab) => {

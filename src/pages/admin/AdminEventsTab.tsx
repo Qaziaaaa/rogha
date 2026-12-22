@@ -851,7 +851,7 @@ export function AdminEventsTab({events, onChanged, onToast}: AdminEventsTabProps
             </p>
           ) : null}
 
-          <div className="sticky bottom-[64px] z-20 -mx-4 grid grid-cols-2 gap-2.5 rounded-t-[16px] border-t border-[#DFD0B8] bg-[#FAF5EC]/95 px-4 py-3 shadow-[0_-6px_18px_-10px_rgba(44,23,11,0.18)] backdrop-blur-md md:static md:mx-0 md:flex md:flex-wrap md:items-center md:justify-end md:gap-3 md:rounded-none md:bg-transparent md:px-0 md:py-0 md:pt-4 md:shadow-none md:backdrop-blur-none">
+          <div className="sticky bottom-[84px] z-20 grid grid-cols-2 gap-2.5 rounded-[16px] border border-[#DFD0B8] bg-[#FAF5EC]/95 p-3 shadow-[0_8px_24px_-12px_rgba(44,23,11,0.28)] backdrop-blur-md md:static md:flex md:flex-wrap md:items-center md:justify-end md:gap-3 md:rounded-none md:border-0 md:border-t md:border-[#DFD0B8] md:bg-transparent md:p-0 md:pt-4 md:shadow-none md:backdrop-blur-none">
             <button
               type="button"
               onClick={() => setFormOpen(false)}
