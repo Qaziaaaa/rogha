@@ -138,7 +138,7 @@ function injectEventMeta(html: string, event: RoghaEvent, baseUrl: string): stri
 
 function injectDefaultAbsoluteMeta(html: string, baseUrl: string, reqPath: string): string {
   const imageUrl = `${baseUrl}/og-image.jpg`;
-  const logoUrl = `${baseUrl}/assets/aistudio/image.png_2f3f8311_a2763ca2.jpg`;
+  const logoUrl = `${baseUrl}/images/rogha-logo.jpg`;
   const canonicalUrl = `${baseUrl}${reqPath === '/' ? '' : reqPath}`;
   const isAdminRoute = reqPath === '/admin' || reqPath.startsWith('/admin/');
   let out = html
@@ -147,7 +147,7 @@ function injectDefaultAbsoluteMeta(html: string, baseUrl: string, reqPath: strin
       `content="${escapeHtml(imageUrl)}"`
     )
     .replaceAll(
-      '"logo": "/assets/aistudio/image.png_2f3f8311_a2763ca2.jpg"',
+      '"logo": "/images/rogha-logo.jpg"',
       `"logo": "${escapeHtml(logoUrl)}"`
     )
     .replaceAll(

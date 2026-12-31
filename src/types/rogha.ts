@@ -180,4 +180,4 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   collaborators: [],
 };
 
-export const ROGHA_LOGO_PATH = '/assets/aistudio/image.png_2f3f8311_a2763ca2.jpg';
+export const ROGHA_LOGO_PATH = '/images/rogha-logo.jpg';

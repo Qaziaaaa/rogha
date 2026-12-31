@@ -45,7 +45,7 @@ export function HomePage() {
           <div aria-hidden="true" className="hero-ornaments">
           <div className="hero-halo" />
           <img
-            src="/assets/hero/bab-e-khyber.webp"
+            src="/images/archway.webp"
             alt=""
             width={760}
             height={543}
@@ -54,7 +54,7 @@ export function HomePage() {
             className="hero-ornament hero-ornament--archway"
           />
           <img
-            src="/assets/hero/heritage-lantern.webp"
+            src="/images/lantern.webp"
             alt=""
             width={242}
             height={460}
@@ -63,7 +63,7 @@ export function HomePage() {
             className="hero-ornament hero-ornament--lantern"
           />
           <img
-            src="/assets/hero/vintage-book.webp"
+            src="/images/book.webp"
             alt=""
             width={680}
             height={551}
@@ -72,7 +72,7 @@ export function HomePage() {
             className="hero-ornament hero-ornament--book"
           />
           <img
-            src="/assets/hero/kahwa-teapot.webp"
+            src="/images/teapot.webp"
             alt=""
             width={640}
             height={587}
