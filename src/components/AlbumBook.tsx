@@ -19,7 +19,10 @@ export interface AlbumBookData {
 type AlbumPage =
   | {kind: 'title'}
   | {kind: 'photo'; photo: GalleryPhoto; plate: number}
+  | {kind: 'empty'}
   | {kind: 'end'};
+
+type OpeningPhase = 'closed' | 'opening' | 'open';
 
 interface AlbumBookCardProps {
   album: AlbumBookData;
@@ -175,6 +178,67 @@ function BookLeaf({
   );
 }
 
+function OpeningCover({
+  album,
+  phase,
+  isWide,
+  firstPage,
+}: {
+  album: AlbumBookData;
+  phase: OpeningPhase;
+  isWide: boolean;
+  firstPage: AlbumPage;
+}) {
+  return (
+    <div
+      className={`book-opening-cover ${
+        isWide ? 'book-opening-cover--wide' : 'book-opening-cover--single'
+      } book-opening-cover--${phase}`}
+      aria-hidden="true"
+    >
+      <div className="book-opening-cover__face book-opening-cover__face--front">
+        <span className="book-opening-cover__spine">
+          <span className="album-book__spine-text">{album.title}</span>
+        </span>
+        <div className="book-opening-cover__inner">
+          <div className="book-opening-cover__photo">
+            {album.coverImageUrl ? (
+              <img
+                src={album.coverImageUrl}
+                alt=""
+                referrerPolicy="no-referrer"
+                className="album-book__photo"
+              />
+            ) : (
+              <span className="album-book__draft">
+                <DoveMark className="h-9 w-11 text-[#B86128]/75" />
+                <span className="mt-2 text-[9px] font-semibold uppercase tracking-[0.18em] text-[#8C735B]">
+                  Album in preparation
+                </span>
+              </span>
+            )}
+          </div>
+          <div className="book-opening-cover__plate">
+            <span className="album-book__label">{album.badge}</span>
+            <p className="book-opening-cover__title">{album.title}</p>
+            {album.date ? (
+              <p className="album-book__date">{formatShortDate(album.date)}</p>
+            ) : null}
+            <p className="book-opening-cover__hint">Opening album…</p>
+          </div>
+          <span className="album-book__ribbon" />
+        </div>
+      </div>
+      {isWide ? (
+        <div className="book-opening-cover__face book-opening-cover__face--back">
+          <BookPage page={firstPage} album={album} side="left" pageNumber={1} decorative />
+        </div>
+      ) : null}
+      <span className="book-opening-cover__glow" />
+    </div>
+  );
+}
+
 function BookPage({
   page,
   album,
@@ -213,6 +277,36 @@ function BookPage({
             <p className="mt-3 text-xs text-[#755E4D]">{formatShortDate(album.date)}</p>
           ) : null}
           <p className="mt-6 text-[10px] italic text-[#96816D]">Turn the page to begin</p>
+        </div>
+        {pageNumber ? (
+          <span className={`book-page__folio book-page__folio--${side}`}>
+            {String(pageNumber).padStart(2, '0')}
+          </span>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (page.kind === 'empty') {
+    return (
+      <div className={`book-page book-page--${side} book-page--title`} aria-hidden={decorative}>
+        <div className="book-page__frame flex h-full flex-col items-center justify-center text-center">
+          <Images className="h-8 w-8 text-[#B86128]" />
+          <p className="mt-4 font-serif text-xl font-bold text-[#3D2112] sm:text-2xl">
+            This album is being prepared
+          </p>
+          <p className="mt-2 max-w-xs text-xs leading-relaxed text-[#755E4D] sm:text-sm">
+            Photographs from this past event will appear here as soon as organizers add them.
+          </p>
+          {album.eventSlug && !decorative ? (
+            <Link
+              to={`/events/${album.eventSlug}`}
+              className="mt-6 inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#D6C3A5] px-5 text-xs font-semibold text-[#B86128] hover:border-[#B86128]"
+            >
+              <span>Event details</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          ) : null}
         </div>
         {pageNumber ? (
           <span className={`book-page__folio book-page__folio--${side}`}>
@@ -293,8 +387,15 @@ export function AlbumBookReader({album, startPhotoId, onClose}: AlbumBookReaderP
   const isWide = useIsWide();
   const [index, setIndex] = useState(0);
   const [turn, setTurn] = useState<TurnState | null>(null);
+  const [opening, setOpening] = useState<OpeningPhase>(() =>
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? 'open'
+      : 'closed'
+  );
   const timerRef = useRef<number | null>(null);
   const rafRef = useRef<number | null>(null);
+  const openingTimers = useRef<number[]>([]);
   const touchStartX = useRef<number | null>(null);
 
   const clearTurnTimers = () => {
@@ -306,6 +407,10 @@ export function AlbumBookReader({album, startPhotoId, onClose}: AlbumBookReaderP
 
   const pages = useMemo<AlbumPage[]>(() => {
     const list: AlbumPage[] = [{kind: 'title'}];
+    if (album.photos.length === 0) {
+      list.push({kind: 'empty'});
+      return list;
+    }
     album.photos.forEach((photo, i) => list.push({kind: 'photo', photo, plate: i + 1}));
     list.push({kind: 'end'});
     return list;
@@ -324,7 +429,7 @@ export function AlbumBookReader({album, startPhotoId, onClose}: AlbumBookReaderP
     clearTurnTimers();
     setTurn(null);
     if (!startPhotoId) {
-      setIndex(0);
+      setIndex(!isWide && album.photos.length === 0 ? 1 : 0);
       return;
     }
     const photoIdx = album.photos.findIndex((p) => p.id === startPhotoId);
@@ -336,6 +441,25 @@ export function AlbumBookReader({album, startPhotoId, onClose}: AlbumBookReaderP
     setIndex(isWide ? Math.floor(pageIdx / 2) : pageIdx);
   }, [album.key, startPhotoId, isWide, album.photos]);
 
+  useEffect(() => {
+    openingTimers.current.forEach((id) => window.clearTimeout(id));
+    openingTimers.current = [];
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      setOpening('open');
+      return;
+    }
+    setOpening('closed');
+    openingTimers.current = [
+      window.setTimeout(() => setOpening('opening'), 180),
+      window.setTimeout(() => setOpening('open'), 1220),
+    ];
+    return () => {
+      openingTimers.current.forEach((id) => window.clearTimeout(id));
+      openingTimers.current = [];
+    };
+  }, [album.key]);
+
   useEffect(() => clearTurnTimers, []);
 
   const current = spreads[index] ?? spreads[0];
@@ -344,7 +468,7 @@ export function AlbumBookReader({album, startPhotoId, onClose}: AlbumBookReaderP
 
   const go = useCallback(
     (direction: 'next' | 'prev') => {
-      if (turn) return;
+      if (turn || opening !== 'open') return;
       const target = index + (direction === 'next' ? 1 : -1);
       if (target < 0 || target >= spreads.length) return;
 
@@ -418,7 +542,7 @@ export function AlbumBookReader({album, startPhotoId, onClose}: AlbumBookReaderP
         timerRef.current = null;
       }, 660);
     },
-    [index, spreads, turn, isWide]
+    [index, spreads, turn, isWide, opening]
   );
 
   useEffect(() => {
@@ -432,6 +556,7 @@ export function AlbumBookReader({album, startPhotoId, onClose}: AlbumBookReaderP
   }, [go, onClose]);
 
   const jumpToPhoto = (photoId: string) => {
+    if (opening !== 'open') return;
     const photoIdx = album.photos.findIndex((p) => p.id === photoId);
     if (photoIdx < 0) return;
     clearTurnTimers();
@@ -490,129 +615,120 @@ export function AlbumBookReader({album, startPhotoId, onClose}: AlbumBookReaderP
         </button>
       </div>
 
-      {album.photos.length === 0 ? (
-        <div className="flex flex-1 flex-col items-center justify-center text-center">
-          <Images className="h-9 w-9 text-[#E5B88E]" />
-          <p className="mt-4 font-serif text-2xl font-bold">This album is being prepared</p>
-          <p className="mt-2 max-w-md text-sm leading-relaxed text-[#E3CFAF]">
-            Photographs from this past event will appear here as soon as organizers add them.
-          </p>
-          {album.eventSlug ? (
-            <Link
-              to={`/events/${album.eventSlug}`}
-              className="mt-6 inline-flex min-h-[42px] items-center gap-2 rounded-full border border-[#E5B88E]/45 px-5 text-xs font-semibold text-[#E5B88E] hover:border-[#E5B88E]"
-            >
-              <span>Event details</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          ) : null}
-        </div>
-      ) : (
-        <>
-          <div
-            className="book-stage relative flex min-h-0 flex-1 items-center justify-center px-2 py-4 sm:px-14"
-            onTouchStart={onTouchStart}
-            onTouchEnd={onTouchEnd}
+      <>
+        <div
+          className="book-stage relative flex min-h-0 flex-1 items-center justify-center px-2 py-4 sm:px-14"
+          onTouchStart={onTouchStart}
+          onTouchEnd={onTouchEnd}
+        >
+          <button
+            type="button"
+            onClick={() => go('prev')}
+            disabled={!canPrev || Boolean(turn) || opening !== 'open'}
+            aria-label="Previous page"
+            className="absolute left-3 top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-[#1E1008]/80 transition-colors hover:border-[#E5B88E] hover:text-[#E5B88E] disabled:opacity-30 max-md:hidden"
           >
-            <button
-              type="button"
-              onClick={() => go('prev')}
-              disabled={!canPrev || Boolean(turn)}
-              aria-label="Previous page"
-              className="absolute left-3 top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-[#1E1008]/80 transition-colors hover:border-[#E5B88E] hover:text-[#E5B88E] disabled:opacity-30 max-md:hidden"
-            >
-              <ChevronLeft className="h-5 w-5" />
-            </button>
+            <ChevronLeft className="h-5 w-5" />
+          </button>
 
-            <div
-              className={`book-spread ${isWide ? 'book-spread--wide' : 'book-spread--single'}`}
-            >
-              {isWide ? <span className="book-spine-shadow" aria-hidden="true" /> : null}
+          <div
+            className={`book-spread ${isWide ? 'book-spread--wide' : 'book-spread--single'} ${
+              opening !== 'open' ? 'book-spread--opening' : ''
+            }`}
+          >
+            {isWide ? <span className="book-spine-shadow" aria-hidden="true" /> : null}
+            <BookPage
+              page={displayPages[0]}
+              album={album}
+              side="left"
+              pageNumber={leftNumber}
+            />
+            {isWide ? (
               <BookPage
-                page={displayPages[0]}
+                page={displayPages[1] ?? {kind: 'end'}}
                 album={album}
-                side="left"
-                pageNumber={leftNumber}
+                side="right"
+                pageNumber={rightNumber}
               />
-              {isWide ? (
-                <BookPage
-                  page={displayPages[1] ?? {kind: 'end'}}
-                  album={album}
-                  side="right"
-                  pageNumber={rightNumber}
-                />
-              ) : null}
-              {turn ? <BookLeaf turn={turn} album={album} /> : null}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => go('next')}
-              disabled={!canNext || Boolean(turn)}
-              aria-label="Next page"
-              className="absolute right-3 top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-[#1E1008]/80 transition-colors hover:border-[#E5B88E] hover:text-[#E5B88E] disabled:opacity-30 max-md:hidden"
-            >
-              <ChevronRight className="h-5 w-5" />
-            </button>
+            ) : null}
+            {turn ? <BookLeaf turn={turn} album={album} /> : null}
+            {opening !== 'open' ? (
+              <OpeningCover
+                album={album}
+                phase={opening}
+                isWide={isWide}
+                firstPage={spreads[0][0]}
+              />
+            ) : null}
           </div>
 
-          <div className="flex shrink-0 items-center justify-center gap-4 px-4 pb-2">
-            <button
-              type="button"
-              onClick={() => go('prev')}
-              disabled={!canPrev || Boolean(turn)}
-              className="inline-flex min-h-[38px] items-center gap-1.5 text-xs font-semibold text-[#E3CFAF] hover:text-[#F8F1E4] disabled:opacity-30"
-            >
-              <ChevronLeft className="h-4 w-4" />
-              <span>Previous</span>
-            </button>
-            <span className="text-[11px] tabular-nums text-[#C9AF91]">
-              {index + 1} / {spreads.length}
-            </span>
-            <button
-              type="button"
-              onClick={() => go('next')}
-              disabled={!canNext || Boolean(turn)}
-              className="inline-flex min-h-[38px] items-center gap-1.5 text-xs font-semibold text-[#E3CFAF] hover:text-[#F8F1E4] disabled:opacity-30"
-            >
-              <span>Next</span>
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => go('next')}
+            disabled={!canNext || Boolean(turn) || opening !== 'open'}
+            aria-label="Next page"
+            className="absolute right-3 top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-[#1E1008]/80 transition-colors hover:border-[#E5B88E] hover:text-[#E5B88E] disabled:opacity-30 max-md:hidden"
+          >
+            <ChevronRight className="h-5 w-5" />
+          </button>
+        </div>
 
-          {album.photos.length > 1 ? (
-            <div className="flex shrink-0 gap-2 overflow-x-auto border-t border-white/12 px-4 py-3">
-              {album.photos.map((photo, idx) => {
-                const pageIdx = idx + 1;
-                const target = isWide ? Math.floor(pageIdx / 2) : pageIdx;
-                const active = target === index;
-                return (
-                  <button
-                    key={photo.id}
-                    type="button"
-                    onClick={() => jumpToPhoto(photo.id)}
-                    aria-label={`Go to plate ${idx + 1}: ${photo.title}`}
-                    aria-current={active ? 'true' : undefined}
-                    className={`h-12 w-16 shrink-0 overflow-hidden rounded-md border-2 transition-opacity sm:h-14 sm:w-20 ${
-                      active
-                        ? 'border-[#E5B88E] opacity-100'
-                        : 'border-transparent opacity-55 hover:opacity-90'
-                    }`}
-                  >
-                    <img
-                      src={photo.imageUrl}
-                      alt=""
-                      referrerPolicy="no-referrer"
-                      loading="lazy"
-                      className="h-full w-full object-cover"
-                    />
-                  </button>
-                );
-              })}
-            </div>
-          ) : null}
-        </>
-      )}
+        <div className="flex shrink-0 items-center justify-center gap-4 px-4 pb-2">
+          <button
+            type="button"
+            onClick={() => go('prev')}
+            disabled={!canPrev || Boolean(turn) || opening !== 'open'}
+            className="inline-flex min-h-[38px] items-center gap-1.5 text-xs font-semibold text-[#E3CFAF] hover:text-[#F8F1E4] disabled:opacity-30"
+          >
+            <ChevronLeft className="h-4 w-4" />
+            <span>Previous</span>
+          </button>
+          <span className="text-[11px] tabular-nums text-[#C9AF91]">
+            {index + 1} / {spreads.length}
+          </span>
+          <button
+            type="button"
+            onClick={() => go('next')}
+            disabled={!canNext || Boolean(turn) || opening !== 'open'}
+            className="inline-flex min-h-[38px] items-center gap-1.5 text-xs font-semibold text-[#E3CFAF] hover:text-[#F8F1E4] disabled:opacity-30"
+          >
+            <span>Next</span>
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        </div>
+
+        {album.photos.length > 1 ? (
+          <div className="flex shrink-0 gap-2 overflow-x-auto border-t border-white/12 px-4 py-3">
+            {album.photos.map((photo, idx) => {
+              const pageIdx = idx + 1;
+              const target = isWide ? Math.floor(pageIdx / 2) : pageIdx;
+              const active = target === index;
+              return (
+                <button
+                  key={photo.id}
+                  type="button"
+                  onClick={() => jumpToPhoto(photo.id)}
+                  aria-label={`Go to plate ${idx + 1}: ${photo.title}`}
+                  aria-current={active ? 'true' : undefined}
+                  className={`h-12 w-16 shrink-0 overflow-hidden rounded-md border-2 transition-opacity sm:h-14 sm:w-20 ${
+                    active
+                      ? 'border-[#E5B88E] opacity-100'
+                      : 'border-transparent opacity-55 hover:opacity-90'
+                  }`}
+                >
+                  <img
+                    src={photo.imageUrl}
+                    alt=""
+                    referrerPolicy="no-referrer"
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+      </>
     </div>
   );
 }
