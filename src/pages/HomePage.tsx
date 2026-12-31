@@ -363,7 +363,12 @@ export function HomePage() {
           </div>
 
           <div className="clay-surface clay-card-hover flex h-full flex-col p-7">
-            <span className="font-serif text-sm font-bold text-[#B86128] tabular-nums">02</span>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-serif text-sm font-bold text-[#B86128] tabular-nums">02</span>
+              <span className="rounded-full border border-[#D6C3A5] bg-[#F4EAD9] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#755E4D]">
+                Coming soon
+              </span>
+            </div>
             <h3 className="mt-3 min-h-[3.4rem] font-serif text-xl font-bold leading-snug text-[#3D2112]">
               Heritage Walks
             </h3>
@@ -374,7 +379,12 @@ export function HomePage() {
           </div>
 
           <div className="clay-surface clay-card-hover flex h-full flex-col p-7">
-            <span className="font-serif text-sm font-bold text-[#B86128] tabular-nums">03</span>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-serif text-sm font-bold text-[#B86128] tabular-nums">03</span>
+              <span className="rounded-full border border-[#D6C3A5] bg-[#F4EAD9] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#755E4D]">
+                Coming soon
+              </span>
+            </div>
             <h3 className="mt-3 min-h-[3.4rem] font-serif text-xl font-bold leading-snug text-[#3D2112]">
               Intimate Spaces
             </h3>
@@ -415,7 +425,7 @@ export function HomePage() {
                   <EditorialCover
                     imageUrl={event.coverImageUrl}
                     title={event.title}
-                    dateLabel={event.date ? formatShortDate(event.date) : 'Completed'}
+                    dateLabel={event.date ? formatShortDate(event.date) : 'Past event'}
                     variant={idx % 2 === 0 ? 'copper' : 'espresso'}
                     aspectClassName="aspect-[4/3] w-full"
                   />
@@ -424,7 +434,7 @@ export function HomePage() {
                   {event.date ? (
                     <span className="shrink-0 tabular-nums">{formatShortDate(event.date)}</span>
                   ) : (
-                    <span className="shrink-0">Done</span>
+                    <span className="shrink-0">Past event</span>
                   )}
                   {event.venueName ? (
                     <>
