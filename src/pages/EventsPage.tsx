@@ -12,7 +12,7 @@ function EventCard({event, index}: {event: RoghaEvent; index: number}) {
     ? event.registrationOpen
       ? 'Registration open'
       : 'Upcoming'
-    : 'Done';
+    : 'Past event';
 
   return (
     <article className="clay-surface clay-card-hover group flex h-full flex-col p-5 sm:p-6">
@@ -21,7 +21,7 @@ function EventCard({event, index}: {event: RoghaEvent; index: number}) {
           imageUrl={event.coverImageUrl}
           title={event.title}
           subtitle={event.subtitle}
-          dateLabel={event.date ? formatShortDate(event.date) : isUpcoming ? 'Date TBA' : 'Done'}
+          dateLabel={event.date ? formatShortDate(event.date) : isUpcoming ? 'Date TBA' : 'Past event'}
           variant={isUpcoming ? 'copper' : index % 2 === 0 ? 'espresso' : 'cream'}
           aspectClassName="aspect-[16/10] w-full"
         />
@@ -160,7 +160,7 @@ export function EventsPage() {
           <section>
             <div className="mb-8 flex items-baseline justify-between border-b border-[#D6C3A5] pb-3">
               <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#3D2112]">
-                Done
+                Past events
               </h2>
               <span className="text-xs text-[#755E4D] tabular-nums">
                 {doneEvents.length} {doneEvents.length === 1 ? 'event' : 'events'}

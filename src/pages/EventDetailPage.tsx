@@ -8,6 +8,7 @@ import {
   Clock,
   Copy,
   MapPin,
+  Mic,
   Share2,
 } from 'lucide-react';
 import {useRogha} from '../context/RoghaContext';
@@ -246,7 +247,7 @@ export function EventDetailPage() {
       <header className="mt-8">
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#755E4D]">
           <span className={showForm ? 'font-semibold text-[#B86128]' : ''}>
-            {isUpcoming ? (event.registrationOpen ? 'Registrations open' : 'Upcoming') : 'Done'}
+            {isUpcoming ? (event.registrationOpen ? 'Registrations open' : 'Upcoming') : 'Past event'}
           </span>
           {event.date ? (
             <>
@@ -264,6 +265,12 @@ export function EventDetailPage() {
         {event.subtitle ? (
           <p className="mt-2 font-serif text-lg sm:text-xl italic text-[#5C3723]">
             {event.subtitle}
+          </p>
+        ) : null}
+        {event.speaker ? (
+          <p className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-[#B86128]">
+            <Mic className="h-4 w-4 shrink-0" />
+            <span>With {event.speaker}</span>
           </p>
         ) : null}
 
@@ -378,7 +385,7 @@ export function EventDetailPage() {
           ) : (
             <div className="clay-surface p-6 text-sm text-[#755E4D]">
               {!isUpcoming
-                ? 'This gathering is complete. Explore upcoming announcements or revisit photos from the gallery.'
+                ? 'This past event has concluded. Explore upcoming announcements or revisit its photo album.'
                 : 'Registrations are currently closed for this gathering. Check back soon.'}
             </div>
           )}
@@ -389,9 +396,20 @@ export function EventDetailPage() {
         <>
           <SectionDivider className="my-14" />
           <section>
-            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#3D2112]">
-              Photos from this gathering
-            </h2>
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#3D2112]">
+                Photos from this past event
+              </h2>
+              {!isUpcoming ? (
+                <Link
+                  to={`/gallery?album=${encodeURIComponent(event.slug)}`}
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#B86128] transition-colors hover:text-[#3D2112]"
+                >
+                  <span>Open full album</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              ) : null}
+            </div>
             <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {eventPhotos.map((photo) => (
                 <figure

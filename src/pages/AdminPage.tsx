@@ -359,7 +359,7 @@ export function AdminPage() {
             onClick={() => selectTab('events')}
             className="clay-surface px-4 py-3 text-left transition-colors active:scale-[0.98]"
           >
-            <p className="text-[11px] font-medium text-[#755E4D]">Done</p>
+            <p className="text-[11px] font-medium text-[#755E4D]">Past events</p>
             <p className="mt-0.5 font-serif text-2xl font-bold text-[#3D2112] tabular-nums">
               {doneCount}
             </p>
