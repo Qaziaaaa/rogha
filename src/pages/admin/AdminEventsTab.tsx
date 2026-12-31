@@ -49,6 +49,7 @@ interface EventFormState {
   slug?: string;
   title: string;
   subtitle: string;
+  speaker: string;
   shortDescription: string;
   description: string;
   date: string;
@@ -81,6 +82,7 @@ function emptyForm(): EventFormState {
   return {
     title: '',
     subtitle: '',
+    speaker: '',
     shortDescription: '',
     description: '',
     date: '',
@@ -103,6 +105,7 @@ function toFormState(ev: RoghaEvent): EventFormState {
     slug: ev.slug,
     title: ev.title,
     subtitle: ev.subtitle,
+    speaker: ev.speaker,
     shortDescription: ev.shortDescription,
     description: ev.description,
     date: ev.date,
@@ -231,6 +234,7 @@ export function AdminEventsTab({events, onChanged, onToast}: AdminEventsTabProps
     const payload: Partial<RoghaEvent> = {
       title: form.title.trim(),
       subtitle: form.subtitle.trim(),
+      speaker: form.speaker.trim(),
       shortDescription: form.shortDescription.trim(),
       description: form.description.trim(),
       date: form.date.trim(),
@@ -284,7 +288,7 @@ export function AdminEventsTab({events, onChanged, onToast}: AdminEventsTabProps
         status: nextStatus,
         registrationOpen: nextStatus === 'upcoming' ? ev.registrationOpen : false,
       });
-      onToast(nextStatus === 'done' ? 'Moved to Done.' : 'Moved to Upcoming.');
+      onToast(nextStatus === 'done' ? 'Moved to past events.' : 'Moved to Upcoming.');
       await onChanged();
     } catch {
       onToast('Could not update event status.');
@@ -346,7 +350,7 @@ export function AdminEventsTab({events, onChanged, onToast}: AdminEventsTabProps
                 ev.status === 'upcoming' ? 'text-[#B86128]' : 'text-[#5C3723]'
               }`}
             >
-              {ev.status === 'upcoming' ? 'Upcoming' : 'Done'}
+              {ev.status === 'upcoming' ? 'Upcoming' : 'Past event'}
             </span>
             <span aria-hidden="true">·</span>
             <span>{ev.date ? formatShortDate(ev.date) : 'Date TBA'}</span>
@@ -386,7 +390,7 @@ export function AdminEventsTab({events, onChanged, onToast}: AdminEventsTabProps
               onClick={() => void handleToggleStatus(ev)}
               className="min-h-[40px] rounded-lg border border-[#D6C3A5] bg-[#FAF5EC] px-3.5 text-xs font-medium text-[#5C3723] hover:border-[#B86128] hover:text-[#B86128] sm:min-h-[34px] sm:px-3"
             >
-              {ev.status === 'upcoming' ? 'Mark as done' : 'Move to upcoming'}
+              {ev.status === 'upcoming' ? 'Mark as past event' : 'Move to upcoming'}
             </button>
           </div>
         </div>
@@ -485,6 +489,19 @@ export function AdminEventsTab({events, onChanged, onToast}: AdminEventsTabProps
                 />
               </div>
 
+              <div>
+                <label className="block text-xs font-semibold text-[#5C3723]">
+                  Speaker / host <span className="font-normal text-[#755E4D]">(optional)</span>
+                </label>
+                <input
+                  type="text"
+                  value={form.speaker}
+                  onChange={(e) => setForm((p) => ({...p, speaker: e.target.value}))}
+                  placeholder="e.g. Prof. Dr. Aamer Taj"
+                  className="clay-input mt-1.5 min-h-[44px] w-full px-3.5 py-2.5 text-base text-[#3D2112] sm:text-sm"
+                />
+              </div>
+
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <span className="block text-xs font-semibold text-[#5C3723]">Status</span>
@@ -500,13 +517,13 @@ export function AdminEventsTab({events, onChanged, onToast}: AdminEventsTabProps
                             registrationOpen: st === 'upcoming' ? p.registrationOpen : false,
                           }))
                         }
-                        className={`min-h-[44px] rounded-[10px] border text-xs font-semibold capitalize sm:min-h-[40px] ${
+                        className={`min-h-[44px] rounded-[10px] border text-xs font-semibold sm:min-h-[40px] ${
                           form.status === st
                             ? 'border-[#B86128] bg-[#B86128] text-white'
                             : 'border-[#D6C3A5] bg-[#FAF5EC] text-[#5C3723]'
                         }`}
                       >
-                        {st}
+                        {st === 'upcoming' ? 'Upcoming' : 'Past event'}
                       </button>
                     ))}
                   </div>
@@ -885,7 +902,7 @@ export function AdminEventsTab({events, onChanged, onToast}: AdminEventsTabProps
 
       <div className="space-y-3 pt-2">
         <h3 className="text-xs font-semibold uppercase tracking-[0.06em] text-[#755E4D]">
-          Done ({done.length})
+          Past events ({done.length})
         </h3>
         {done.length > 0 ? (
           done.map(renderEventRow)
