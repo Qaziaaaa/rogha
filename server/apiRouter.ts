@@ -263,7 +263,9 @@ export function createApiApp() {
         phone: body.phone,
         note: body.note,
         answers: body.answers,
+        paymentCategory: body.paymentCategory,
         screenshotFile: body.screenshotFile,
+        studentIdFile: body.studentIdFile,
       });
       res.status(201).json({
         id: registration.id,
@@ -464,6 +466,9 @@ export function createApiApp() {
       }
       if (deleted.screenshotFile) {
         await deleteImageAsset(deleted.screenshotFile);
+      }
+      if (deleted.studentIdFile) {
+        await deleteImageAsset(deleted.studentIdFile);
       }
       res.json({ok: true});
     } catch {
