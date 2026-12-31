@@ -146,7 +146,7 @@ export function GalleryPage() {
 
       {loadingPublic ? (
         <div className="mt-10 space-y-12">
-          <div className="clay-surface h-[280px] animate-pulse sm:h-[400px] lg:h-[460px]" />
+          <div className="clay-surface h-[320px] animate-pulse sm:h-[440px] lg:h-[500px]" />
           <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-4">
             {[0, 1, 2, 3].map((i) => (
               <div key={i} className="clay-surface aspect-[3/4] animate-pulse" />

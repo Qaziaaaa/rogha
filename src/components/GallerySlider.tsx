@@ -44,22 +44,26 @@ export function GallerySlider({
   };
 
   const slideContent = (photo: GalleryPhoto, slideIndex: number) => (
-    <>
-      <img
-        src={photo.imageUrl}
-        alt={photo.title}
-        referrerPolicy="no-referrer"
-        loading={slideIndex === index ? 'eager' : 'lazy'}
-        className="h-full w-full object-cover"
-      />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#241309]/88 via-[#241309]/35 to-transparent px-5 pb-6 pt-16 text-left sm:px-8 sm:pb-8">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#E5B88E] sm:text-[11px]">
+    <div className="flex h-full w-full flex-col bg-[#FAF5EC]">
+      <div className="min-h-0 flex-1 p-3 sm:p-4">
+        <div className="h-full w-full overflow-hidden border border-[#DFD0B8] bg-[#EFE4D0]">
+          <img
+            src={photo.imageUrl}
+            alt={photo.title}
+            referrerPolicy="no-referrer"
+            loading={slideIndex === index ? 'eager' : 'lazy'}
+            className="h-full w-full object-cover"
+          />
+        </div>
+      </div>
+      <div className="shrink-0 border-t border-[#DFD0B8] bg-[#FAF5EC] px-5 py-3 text-left sm:px-7 sm:py-3.5">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#B86128] sm:text-[11px]">
           Rogha archive
         </p>
-        <p className="mt-1.5 line-clamp-2 font-serif text-xl font-bold leading-snug text-[#FFF8EE] sm:text-2xl">
+        <p className="mt-1 line-clamp-1 font-serif text-lg font-bold leading-snug text-[#3D2112] sm:text-xl">
           {photo.title}
         </p>
-        <p className="mt-1 line-clamp-1 text-xs text-[#F3E4CF] sm:text-sm">
+        <p className="mt-0.5 line-clamp-1 text-[11px] text-[#755E4D] sm:text-xs">
           {[
             photo.eventTitle || 'Community archive',
             photo.takenDate ? formatShortDate(photo.takenDate) : '',
@@ -68,7 +72,7 @@ export function GallerySlider({
             .join(' · ')}
         </p>
       </div>
-    </>
+    </div>
   );
 
   return (
@@ -91,7 +95,7 @@ export function GallerySlider({
         if (Math.abs(delta) > 40) go(delta < 0 ? 1 : -1);
       }}
     >
-      <div className="relative h-[280px] w-full overflow-hidden bg-[#E8DAC2] sm:h-[400px] lg:h-[460px]">
+      <div className="relative h-[320px] w-full overflow-hidden bg-[#E8DAC2] sm:h-[440px] lg:h-[500px]">
         <div
           className="flex h-full transition-transform duration-700 ease-out motion-reduce:transition-none"
           style={{transform: `translateX(-${index * 100}%)`}}
