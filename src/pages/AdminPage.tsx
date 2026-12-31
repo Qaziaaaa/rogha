@@ -159,7 +159,7 @@ export function AdminPage() {
         {adminSeo}
         <div className="clay-surface p-7 sm:p-10">
           <div className="flex flex-col items-center text-center">
-            <RoghaLogoCircle sizeClass="h-[74px] w-[74px]" />
+            <RoghaLogoCircle sizeClass="w-[124px]" />
             <h1 className="mt-5 font-serif text-3xl font-bold text-[#3D2112]">
               {needsSetup ? 'Set up admin login' : 'Organizer sign in'}
             </h1>
@@ -281,7 +281,7 @@ export function AdminPage() {
       {/* Compact native-style mobile app bar */}
       <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-[#DFD0B8] bg-[#FAF5EC]/95 px-4 py-3 backdrop-blur-md md:hidden">
         <div className="flex min-w-0 items-center gap-2.5">
-          <RoghaLogoCircle sizeClass="h-[40px] w-[40px] shrink-0" />
+          <RoghaLogoCircle sizeClass="w-[70px] shrink-0" />
           <div className="min-w-0">
             <h1 className="truncate font-serif text-base font-bold leading-tight text-[#3D2112]">
               Rogha Admin
@@ -312,7 +312,7 @@ export function AdminPage() {
         {/* Desktop top bar */}
         <header className="clay-surface hidden items-center justify-between gap-4 p-5 md:flex">
           <div className="flex items-center gap-3.5">
-            <RoghaLogoCircle sizeClass="h-[52px] w-[52px]" />
+            <RoghaLogoCircle sizeClass="w-[88px]" />
             <div>
               <h1 className="font-serif text-xl font-bold leading-tight text-[#3D2112]">
                 Organizer Dashboard

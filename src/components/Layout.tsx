@@ -62,7 +62,7 @@ export function Layout({children}: {children: ReactNode}) {
             aria-label="Rogha Home"
             className="shrink-0 transition-transform duration-200 hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#B86128]"
           >
-            <RoghaLogoCircle sizeClass="h-[76px] w-[76px]" />
+            <RoghaLogoCircle sizeClass="w-[140px]" />
           </Link>
 
           {/* Zone 2: Kinetic editorial navigation with sliding copper diamond indicator */}
@@ -192,7 +192,7 @@ export function Layout({children}: {children: ReactNode}) {
             {/* Brand identity */}
             <div className="md:col-span-5">
               <div className="flex items-center gap-4">
-                <RoghaLogoCircle sizeClass="h-[72px] w-[72px]" />
+                <RoghaLogoCircle sizeClass="w-[120px]" />
                 <div>
                   <span className="font-pashto block text-2xl font-semibold text-[#3D2112]" dir="rtl">
                     روغه

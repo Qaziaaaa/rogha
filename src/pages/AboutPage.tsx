@@ -95,7 +95,7 @@ export function AboutPage() {
 
           <div className="clay-surface p-8">
             <div className="flex items-center gap-4">
-              <RoghaLogoCircle sizeClass="h-[68px] w-[68px]" />
+              <RoghaLogoCircle sizeClass="w-[116px]" />
               <div>
                 <h2 className="font-serif text-xl font-bold text-[#3D2112]">
                   Reach the organizers
