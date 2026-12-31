@@ -86,6 +86,20 @@ export interface GalleryPhoto {
   createdAt: string;
 }
 
+export interface TeamMember {
+  name: string;
+  role: string;
+  bio: string;
+  imageUrl: string;
+}
+
+export interface Collaborator {
+  name: string;
+  logoUrl: string;
+  note: string;
+  url: string;
+}
+
 export interface SiteSettings {
   instagramUrl: string;
   contactEmail: string;
@@ -94,6 +108,8 @@ export interface SiteSettings {
   communityStatement: string;
   aboutParagraphs: string;
   defaultPaymentNote: string;
+  teamMembers: TeamMember[];
+  collaborators: Collaborator[];
 }
 
 interface StoredImageRecord {
@@ -171,16 +187,38 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   aboutParagraphs:
     'Rogha (روغه) is an intellectual community club rooted in Peshawar. Instead of formal lecture halls or rehearsed panels, we meet in cafes, courtyards, and historic quarters where ideas can be tested openly and strangers leave as peers.\n\nWhether around a table for Social Gossip aur Ek Cup Chai or walking the lanes of Androon-e-Shehar with historians and archaeologists, each gathering stays small, curious, and honest.',
   defaultPaymentNote:
-    'Transfer the fee, attach a screenshot below, and your request stays pending until an organizer approves it.',
+    'Transfer the fee, choose your payment category, and attach the required screenshots. Student applications need both a student ID and payment screenshot.',
+  teamMembers: [
+    {
+      name: 'Rogha Team',
+      role: 'Organizer',
+      bio: 'Building spaces for honest conversation, curiosity, and community in Peshawar.',
+      imageUrl: '',
+    },
+    {
+      name: 'Rogha Team',
+      role: 'Co-organizer',
+      bio: 'Helping bring thoughtful people together over chai, ideas, and shared learning.',
+      imageUrl: '',
+    },
+  ],
+  collaborators: [],
 };
 
 const SEED_NOW = '2026-12-01T10:00:00.000Z';
+
+const LEGACY_EVENT_SPEAKERS: Record<string, string> = {
+  'strong-institutions-or-strong-leader': 'Prof. Dr. Aamer Taj',
+  'individual-autonomy-vs-social-obligation': 'Dr. Imran Ahmad Sajid',
+  'peshawar-the-lost-legacy': 'Dr. Abdul Samad',
+};
 
 const INITIAL_EVENTS: RoghaEvent[] = [
   {
     slug: 'strong-institutions-or-strong-leader',
     title: 'Does Pakistan Need Strong Institutions or a Strong Leader?',
     subtitle: 'Social Gossip aur Ek Cup Chai',
+    speaker: 'Prof. Dr. Aamer Taj',
     shortDescription:
       'An afternoon debate with Prof. Dr. Aamer Taj examining institutional resilience, civic trust, and leadership in Peshawar.',
     description:
@@ -309,7 +347,7 @@ const memGallery = new Map<string, GalleryPhoto>(
   INITIAL_GALLERY.map((item) => [item.id, {...item}])
 );
 const memImages = new Map<string, StoredImageRecord>();
-let memSettings: SiteSettings = {...DEFAULT_SITE_SETTINGS};
+let memSettings: SiteSettings = cloneDefaultSettings();
 let memAdminAuth: AdminAuthRecord | null = null;
 
 function cleanText(value: unknown, maxLen: number): string {
@@ -392,7 +430,8 @@ export function normalizeFormFields(raw: unknown): EventFormField[] {
   for (const item of raw.slice(0, 20)) {
     if (!item || typeof item !== 'object') continue;
     const obj = item as Record<string, unknown>;
-    const label = cleanText(obj.label, 80);
+    const rawLabel = cleanText(obj.label, 80);
+    const label = rawLabel === 'University / Profession' ? 'Profession' : rawLabel;
     if (!label) continue;
 
     const rawType = typeof obj.type === 'string' ? obj.type : 'text';
@@ -428,7 +467,10 @@ export function normalizeFormFields(raw: unknown): EventFormField[] {
       label,
       type,
       required: obj.required === true,
-      placeholder: cleanText(obj.placeholder, 100),
+      placeholder:
+        cleanText(obj.placeholder, 100) === 'Student, researcher, reader...'
+          ? 'Student, researcher, engineer, reader...'
+          : cleanText(obj.placeholder, 100),
       options,
     });
   }
@@ -1113,13 +1155,54 @@ export async function deleteGalleryPhoto(id: string): Promise<boolean> {
 
 // --- Settings ---
 
+function cloneDefaultSettings(): SiteSettings {
+  return {
+    ...DEFAULT_SITE_SETTINGS,
+    teamMembers: DEFAULT_SITE_SETTINGS.teamMembers.map((m) => ({...m})),
+    collaborators: DEFAULT_SITE_SETTINGS.collaborators.map((c) => ({...c})),
+  };
+}
+
+function normalizeTeamMembers(raw: unknown): TeamMember[] {
+  if (!Array.isArray(raw)) {
+    return DEFAULT_SITE_SETTINGS.teamMembers.map((m) => ({...m}));
+  }
+  return raw.slice(0, 4).map((item) => {
+    const obj = item && typeof item === 'object' ? (item as Record<string, unknown>) : {};
+    return {
+      name: cleanText(obj.name, 120),
+      role: cleanText(obj.role, 120),
+      bio: cleanText(obj.bio, 600),
+      imageUrl: cleanUrlOrPath(obj.imageUrl),
+    };
+  });
+}
+
+function normalizeCollaborators(raw: unknown): Collaborator[] {
+  if (!Array.isArray(raw)) {
+    return DEFAULT_SITE_SETTINGS.collaborators.map((c) => ({...c}));
+  }
+  return raw
+    .slice(0, 12)
+    .map((item) => {
+      const obj = item && typeof item === 'object' ? (item as Record<string, unknown>) : {};
+      return {
+        name: cleanText(obj.name, 120),
+        logoUrl: cleanUrlOrPath(obj.logoUrl),
+        note: cleanText(obj.note, 160),
+        url: cleanUrlOrPath(obj.url),
+      };
+    })
+    .filter((c) => c.name || c.logoUrl);
+}
+
 export async function getSiteSettings(): Promise<SiteSettings> {
   await initStore();
   if (cache.db) {
     const doc = await cache.db
       .collection<{key: string} & SiteSettings>('settings')
       .findOne({key: 'site'});
-    if (!doc) return {...DEFAULT_SITE_SETTINGS};
+    if (!doc) return cloneDefaultSettings();
     return {
       instagramUrl: cleanUrlOrPath(doc.instagramUrl) || DEFAULT_SITE_SETTINGS.instagramUrl,
       contactEmail: cleanText(doc.contactEmail, 160),
@@ -1129,9 +1212,15 @@ export async function getSiteSettings(): Promise<SiteSettings> {
         cleanText(doc.communityStatement, 500) || DEFAULT_SITE_SETTINGS.communityStatement,
       aboutParagraphs: cleanText(doc.aboutParagraphs, 3000) || DEFAULT_SITE_SETTINGS.aboutParagraphs,
       defaultPaymentNote: cleanText(doc.defaultPaymentNote, 500),
+      teamMembers: normalizeTeamMembers(doc.teamMembers),
+      collaborators: normalizeCollaborators(doc.collaborators),
     };
   }
-  return {...memSettings};
+  return {
+    ...memSettings,
+    teamMembers: normalizeTeamMembers(memSettings.teamMembers),
+    collaborators: normalizeCollaborators(memSettings.collaborators),
+  };
 }
 
 export async function saveSiteSettings(raw: Record<string, unknown>): Promise<SiteSettings> {
@@ -1144,6 +1233,8 @@ export async function saveSiteSettings(raw: Record<string, unknown>): Promise<Si
     communityStatement: cleanText(raw.communityStatement, 500),
     aboutParagraphs: cleanText(raw.aboutParagraphs, 3000),
     defaultPaymentNote: cleanText(raw.defaultPaymentNote, 500),
+    teamMembers: normalizeTeamMembers(raw.teamMembers),
+    collaborators: normalizeCollaborators(raw.collaborators),
   };
   if (cache.db) {
     await cache.db

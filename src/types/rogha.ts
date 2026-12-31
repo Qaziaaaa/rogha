@@ -83,6 +83,20 @@ export interface GalleryPhoto {
   createdAt: string;
 }
 
+export interface TeamMember {
+  name: string;
+  role: string;
+  bio: string;
+  imageUrl: string;
+}
+
+export interface Collaborator {
+  name: string;
+  logoUrl: string;
+  note: string;
+  url: string;
+}
+
 export interface SiteSettings {
   instagramUrl: string;
   contactEmail: string;
@@ -91,6 +105,8 @@ export interface SiteSettings {
   communityStatement: string;
   aboutParagraphs: string;
   defaultPaymentNote: string;
+  teamMembers: TeamMember[];
+  collaborators: Collaborator[];
 }
 
 export const DEFAULT_FORM_FIELDS: EventFormField[] = [
@@ -146,7 +162,22 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   aboutParagraphs:
     'Rogha (روغه) is an intellectual community club rooted in Peshawar. Instead of formal lecture halls or rehearsed panels, we meet in cafes, courtyards, and historic quarters where ideas can be tested openly and strangers leave as peers.\n\nWhether around a table for Social Gossip aur Ek Cup Chai or walking the lanes of Androon-e-Shehar with historians and archaeologists, each gathering stays small, curious, and honest.',
   defaultPaymentNote:
-    'Transfer the fee, attach a screenshot below, and your request stays pending until an organizer approves it.',
+    'Transfer the fee, choose your payment category, and attach the required screenshots. Student applications need both a student ID and payment screenshot.',
+  teamMembers: [
+    {
+      name: 'Rogha Team',
+      role: 'Organizer',
+      bio: 'Building spaces for honest conversation, curiosity, and community in Peshawar.',
+      imageUrl: '',
+    },
+    {
+      name: 'Rogha Team',
+      role: 'Co-organizer',
+      bio: 'Helping bring thoughtful people together over chai, ideas, and shared learning.',
+      imageUrl: '',
+    },
+  ],
+  collaborators: [],
 };
 
 export const ROGHA_LOGO_PATH = '/assets/aistudio/image.png_2f3f8311_a2763ca2.jpg';
