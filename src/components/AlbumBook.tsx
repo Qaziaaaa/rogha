@@ -27,6 +27,19 @@ interface AlbumBookCardProps {
   onOpen: () => void;
 }
 
+interface TurnState {
+  direction: 'next' | 'prev';
+  phase: 'start' | 'running';
+  front: AlbumPage;
+  back: AlbumPage;
+  frontSide: 'left' | 'right' | 'single';
+  backSide: 'left' | 'right' | 'single';
+  underlying: [AlbumPage, AlbumPage | null];
+  frontNumber: number;
+  backNumber: number;
+  underlyingNumbers: [number, number];
+}
+
 const COVER_TONES = [
   {spine: '#3D2112', accent: '#B86128', label: 'Vol. I'},
   {spine: '#5C3723', accent: '#CF7638', label: 'Vol. II'},
@@ -51,42 +64,45 @@ export function AlbumBookCard({album, index, onOpen}: AlbumBookCardProps) {
           <span className="album-book__spine-text">{album.title}</span>
         </span>
         <span className="album-book__cover" aria-hidden="true">
-          {album.coverImageUrl ? (
-            <img
-              src={album.coverImageUrl}
-              alt=""
-              referrerPolicy="no-referrer"
-              loading="lazy"
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <span className="album-book__cover-fallback">
-              <DoveMark className="h-12 w-14 text-[#E5B88E]" />
+          <span className="album-book__photo-window">
+            {album.coverImageUrl ? (
+              <img
+                src={album.coverImageUrl}
+                alt=""
+                referrerPolicy="no-referrer"
+                loading="lazy"
+                className="album-book__photo"
+              />
+            ) : (
+              <span className="album-book__draft">
+                <DoveMark className="h-9 w-11 text-[#B86128]/75" />
+                <span className="mt-2 text-[9px] font-semibold uppercase tracking-[0.18em] text-[#8C735B]">
+                  Album in preparation
+                </span>
+              </span>
+            )}
+          </span>
+          <span className="album-book__label-plate">
+            <span className="flex items-center justify-between gap-2">
+              <span className="album-book__label">{label}</span>
+              <span className="album-book__vol">{tone.label}</span>
             </span>
-          )}
-          <span className="album-book__cover-shade" />
+            <span className="album-book__body">
+              <span className="album-book__title">{album.title}</span>
+              {album.date ? (
+                <span className="album-book__date">{formatShortDate(album.date)}</span>
+              ) : null}
+            </span>
+            <span className="album-book__foot">
+              <span>{album.photos.length} plates</span>
+              <span className="inline-flex items-center gap-1">
+                Open <ArrowRight className="h-3.5 w-3.5" />
+              </span>
+            </span>
+          </span>
           <span className="album-book__ribbon" />
         </span>
         <span className="album-book__pages" aria-hidden="true" />
-        <span className="album-book__content">
-          <span className="flex items-center justify-between gap-2">
-            <span className="album-book__label">{label}</span>
-            <span className="album-book__vol">{tone.label}</span>
-          </span>
-          <span className="album-book__body">
-            <DoveMark className="mb-3 h-5 w-6 text-[#E5B88E]/85" />
-            <span className="album-book__title">{album.title}</span>
-            {album.date ? (
-              <span className="album-book__date">{formatShortDate(album.date)}</span>
-            ) : null}
-          </span>
-          <span className="album-book__foot">
-            <span>{album.photos.length} plates</span>
-            <span className="inline-flex items-center gap-1">
-              Open <ArrowRight className="h-3.5 w-3.5" />
-            </span>
-          </span>
-        </span>
       </button>
       <div className="album-book__shelf" aria-hidden="true" />
       <div className="mt-3 px-1 text-center">
@@ -120,24 +136,41 @@ function useIsWide() {
 }
 
 function BookLeaf({
-  page,
-  side,
-  direction,
+  turn,
   album,
 }: {
-  page: AlbumPage;
-  side: 'left' | 'right';
-  direction: 'next' | 'prev';
+  turn: TurnState;
   album: AlbumBookData;
 }) {
+  const sideClass =
+    turn.frontSide === 'single'
+      ? `book-leaf--single-${turn.direction}`
+      : `book-leaf--${turn.frontSide}`;
+
   return (
     <div
-      className={`book-leaf book-leaf--${direction} ${
-        side === 'left' ? 'book-leaf--left' : 'book-leaf--right'
-      }`}
+      className={`book-leaf book-leaf--${turn.direction} ${sideClass} book-leaf--${turn.phase}`}
       aria-hidden="true"
     >
-      <BookPage page={page} album={album} side={side} pageNumber={0} decorative />
+      <div className={`book-leaf__face book-leaf__face--${turn.frontSide}`}>
+        <BookPage
+          page={turn.front}
+          album={album}
+          side={turn.frontSide === 'left' ? 'left' : 'right'}
+          pageNumber={turn.frontNumber}
+          decorative
+        />
+        <span className="book-leaf__sheen" />
+      </div>
+      <div className={`book-leaf__face book-leaf__face--back book-leaf__face--${turn.backSide}`}>
+        <BookPage
+          page={turn.back}
+          album={album}
+          side={turn.backSide === 'left' ? 'left' : 'right'}
+          pageNumber={turn.backNumber}
+          decorative
+        />
+      </div>
     </div>
   );
 }
@@ -259,13 +292,17 @@ function BookPage({
 export function AlbumBookReader({album, startPhotoId, onClose}: AlbumBookReaderProps) {
   const isWide = useIsWide();
   const [index, setIndex] = useState(0);
-  const [turn, setTurn] = useState<{
-    direction: 'next' | 'prev';
-    fromLeft: AlbumPage | null;
-    fromRight: AlbumPage | null;
-  } | null>(null);
+  const [turn, setTurn] = useState<TurnState | null>(null);
   const timerRef = useRef<number | null>(null);
+  const rafRef = useRef<number | null>(null);
   const touchStartX = useRef<number | null>(null);
+
+  const clearTurnTimers = () => {
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
+    timerRef.current = null;
+    rafRef.current = null;
+  };
 
   const pages = useMemo<AlbumPage[]>(() => {
     const list: AlbumPage[] = [{kind: 'title'}];
@@ -284,6 +321,8 @@ export function AlbumBookReader({album, startPhotoId, onClose}: AlbumBookReaderP
   }, [pages, isWide]);
 
   useEffect(() => {
+    clearTurnTimers();
+    setTurn(null);
     if (!startPhotoId) {
       setIndex(0);
       return;
@@ -297,11 +336,7 @@ export function AlbumBookReader({album, startPhotoId, onClose}: AlbumBookReaderP
     setIndex(isWide ? Math.floor(pageIdx / 2) : pageIdx);
   }, [album.key, startPhotoId, isWide, album.photos]);
 
-  useEffect(() => {
-    return () => {
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-    };
-  }, []);
+  useEffect(() => clearTurnTimers, []);
 
   const current = spreads[index] ?? spreads[0];
   const canPrev = index > 0;
@@ -312,16 +347,78 @@ export function AlbumBookReader({album, startPhotoId, onClose}: AlbumBookReaderP
       if (turn) return;
       const target = index + (direction === 'next' ? 1 : -1);
       if (target < 0 || target >= spreads.length) return;
+
       const outgoing = spreads[index];
-      setTurn({
-        direction,
-        fromLeft: direction === 'prev' ? outgoing[0] ?? null : null,
-        fromRight: direction === 'next' ? outgoing[1] ?? outgoing[0] ?? null : null,
+      const incoming = spreads[target];
+      const reduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      if (reduced) {
+        setIndex(target);
+        return;
+      }
+
+      const pageNo = (spreadIdx: number, side: 'left' | 'right') =>
+        isWide ? spreadIdx * 2 + (side === 'left' ? 1 : 2) : spreadIdx + 1;
+
+      let nextTurn: TurnState;
+      if (isWide) {
+        if (direction === 'next') {
+          nextTurn = {
+            direction,
+            phase: 'start',
+            front: outgoing[1],
+            frontSide: 'right',
+            frontNumber: pageNo(index, 'right'),
+            back: incoming[0],
+            backSide: 'left',
+            backNumber: pageNo(target, 'left'),
+            underlying: [outgoing[0], incoming[1]],
+            underlyingNumbers: [pageNo(index, 'left'), pageNo(target, 'right')],
+          };
+        } else {
+          nextTurn = {
+            direction,
+            phase: 'start',
+            front: outgoing[0],
+            frontSide: 'left',
+            frontNumber: pageNo(index, 'left'),
+            back: incoming[1],
+            backSide: 'right',
+            backNumber: pageNo(target, 'right'),
+            underlying: [incoming[0], outgoing[1]],
+            underlyingNumbers: [pageNo(target, 'left'), pageNo(index, 'right')],
+          };
+        }
+      } else {
+        nextTurn = {
+          direction,
+          phase: 'start',
+          front: outgoing[0],
+          frontSide: 'single',
+          frontNumber: pageNo(index, 'left'),
+          back: incoming[0],
+          backSide: 'single',
+          backNumber: pageNo(target, 'left'),
+          underlying: [incoming[0], null],
+          underlyingNumbers: [pageNo(target, 'left'), 0],
+        };
+      }
+
+      setTurn(nextTurn);
+      rafRef.current = window.requestAnimationFrame(() => {
+        rafRef.current = window.requestAnimationFrame(() => {
+          setTurn((prev) => (prev ? {...prev, phase: 'running'} : null));
+        });
       });
-      setIndex(target);
-      timerRef.current = window.setTimeout(() => setTurn(null), 560);
+      timerRef.current = window.setTimeout(() => {
+        setIndex(target);
+        setTurn(null);
+        timerRef.current = null;
+      }, 660);
     },
-    [index, spreads, turn]
+    [index, spreads, turn, isWide]
   );
 
   useEffect(() => {
@@ -337,8 +434,9 @@ export function AlbumBookReader({album, startPhotoId, onClose}: AlbumBookReaderP
   const jumpToPhoto = (photoId: string) => {
     const photoIdx = album.photos.findIndex((p) => p.id === photoId);
     if (photoIdx < 0) return;
-    const pageIdx = photoIdx + 1;
+    clearTurnTimers();
     setTurn(null);
+    const pageIdx = photoIdx + 1;
     setIndex(isWide ? Math.floor(pageIdx / 2) : pageIdx);
   };
 
@@ -351,6 +449,14 @@ export function AlbumBookReader({album, startPhotoId, onClose}: AlbumBookReaderP
     touchStartX.current = null;
     if (Math.abs(dx) > 48) go(dx < 0 ? 'next' : 'prev');
   };
+
+  const displayPages = turn ? turn.underlying : current;
+  const leftNumber = turn
+    ? turn.underlyingNumbers[0]
+    : isWide
+      ? index * 2 + 1
+      : index + 1;
+  const rightNumber = turn ? turn.underlyingNumbers[1] : index * 2 + 2;
 
   return (
     <div
@@ -422,31 +528,21 @@ export function AlbumBookReader({album, startPhotoId, onClose}: AlbumBookReaderP
               className={`book-spread ${isWide ? 'book-spread--wide' : 'book-spread--single'}`}
             >
               {isWide ? <span className="book-spine-shadow" aria-hidden="true" /> : null}
-              <BookPage page={current[0]} album={album} side="left" pageNumber={index * 2 + 1} />
+              <BookPage
+                page={displayPages[0]}
+                album={album}
+                side="left"
+                pageNumber={leftNumber}
+              />
               {isWide ? (
                 <BookPage
-                  page={current[1]}
+                  page={displayPages[1] ?? {kind: 'end'}}
                   album={album}
                   side="right"
-                  pageNumber={index * 2 + 2}
+                  pageNumber={rightNumber}
                 />
               ) : null}
-              {turn && turn.fromRight ? (
-                <BookLeaf
-                  page={turn.fromRight}
-                  side="right"
-                  direction={turn.direction}
-                  album={album}
-                />
-              ) : null}
-              {turn && turn.fromLeft ? (
-                <BookLeaf
-                  page={turn.fromLeft}
-                  side="left"
-                  direction={turn.direction}
-                  album={album}
-                />
-              ) : null}
+              {turn ? <BookLeaf turn={turn} album={album} /> : null}
             </div>
 
             <button
