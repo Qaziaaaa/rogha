@@ -14,8 +14,11 @@ export function HomePage() {
   const {featuredUpcoming, doneEvents, gallery, settings, loadingPublic} = useRogha();
 
   const selectedDone = doneEvents.slice(0, 3);
-  const livePreview = gallery.filter((p) => p.featured).slice(0, 3);
-  const galleryPreview = livePreview.length > 0 ? livePreview : gallery.slice(0, 3);
+  const sliderPhotos = [
+    ...gallery.filter((p) => p.featured),
+    ...gallery.filter((p) => !p.featured),
+  ].slice(0, 8);
+  const doneSlugs = new Set(doneEvents.map((ev) => ev.slug));
 
   const hasFeaturedDate = Boolean(
     featuredUpcoming?.date && /^\d{4}-\d{2}-\d{2}$/.test(featuredUpcoming.date)
@@ -470,7 +473,7 @@ export function HomePage() {
       ) : null}
 
       {/* 4. Gallery Preview */}
-      {galleryPreview.length > 0 ? (
+      {sliderPhotos.length > 0 ? (
         <section className="py-14">
           <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
             <div>
@@ -483,37 +486,21 @@ export function HomePage() {
               to="/gallery"
               className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#5C3723] transition-colors hover:text-[#B86128] whitespace-nowrap shrink-0"
             >
-              <span>Complete gallery</span>
+              <span>Event albums</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
 
-          <div className="mt-9 grid grid-cols-1 gap-7 md:grid-cols-3">
-            {galleryPreview.map((photo) => (
-              <Link
-                key={photo.id}
-                to="/gallery"
-                className="clay-surface clay-card-hover group flex h-full flex-col p-4"
-              >
-                <div className="aspect-[4/3] w-full shrink-0 overflow-hidden rounded-[14px] bg-[#E8DAC2]">
-                  <img
-                    src={photo.imageUrl}
-                    alt={photo.title}
-                    referrerPolicy="no-referrer"
-                    loading="lazy"
-                    className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-                  />
-                </div>
-                <div className="mt-3.5 flex flex-1 flex-col px-1">
-                  <p className="line-clamp-1 font-serif text-lg font-bold leading-snug text-[#3D2112]">
-                    {photo.title}
-                  </p>
-                  <p className="mt-1 line-clamp-1 min-h-[1.15rem] text-xs text-[#755E4D]">
-                    {photo.eventTitle || 'Rogha archive'}
-                  </p>
-                </div>
-              </Link>
-            ))}
+          <div className="mt-9">
+            <GallerySlider
+              photos={sliderPhotos}
+              ariaLabel="Rotating Rogha archive photographs"
+              getHref={(photo) =>
+                photo.eventSlug && doneSlugs.has(photo.eventSlug)
+                  ? `/gallery?album=${encodeURIComponent(photo.eventSlug)}`
+                  : '/gallery'
+              }
+            />
           </div>
         </section>
       ) : null}
@@ -528,7 +515,7 @@ export function HomePage() {
           <h2 className="mx-auto mt-3 max-w-2xl font-serif text-2xl sm:text-[34px] font-bold leading-[1.24] text-[#FAF4E8]">
             Come with your curiosity, bring your questions, and challenge your own assumptions.
           </h2>
-          <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-3 sm:mt-9 sm:gap-4">
             <Link
               to={featuredUpcoming?.registrationOpen ? '/register' : '/events'}
               className="clay-btn-primary inline-flex min-h-[48px] items-center gap-2 px-7 py-3 text-sm font-semibold whitespace-nowrap shrink-0"
@@ -551,6 +538,72 @@ export function HomePage() {
             </a>
           </div>
         </div>
+      </section>
+
+      <section className="border-t border-[#D6C3A5] py-14">
+        <div className="flex flex-col items-center text-center">
+          <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#B86128]">
+            Collaborations &amp; partners
+          </p>
+          <h2 className="mt-2 font-serif text-2xl sm:text-[30px] font-bold leading-[1.2] text-[#3D2112]">
+            Our professional collaborators
+          </h2>
+          <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-[#755E4D]">
+            A running record of the people, venues, and organizations that have helped make Rogha
+            gatherings possible.
+          </p>
+        </div>
+        {settings.collaborators && settings.collaborators.length > 0 ? (
+          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {settings.collaborators.map((collab, index) => {
+              const inner = (
+                <div className="clay-surface flex h-full flex-col items-center justify-center gap-2.5 px-6 py-5 text-center">
+                  {collab.logoUrl ? (
+                    <img
+                      src={collab.logoUrl}
+                      alt={collab.name || 'Collaborator logo'}
+                      referrerPolicy="no-referrer"
+                      loading="lazy"
+                      className="max-h-12 w-auto max-w-[180px] object-contain"
+                    />
+                  ) : null}
+                  <span className="font-serif text-lg font-bold leading-snug text-[#3D2112]">
+                    {collab.name || 'Collaborator'}
+                  </span>
+                  {collab.note ? (
+                    <span className="text-xs leading-relaxed text-[#755E4D]">{collab.note}</span>
+                  ) : null}
+                </div>
+              );
+              return collab.url ? (
+                <a
+                  key={`${collab.name}-${index}`}
+                  href={collab.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={collab.name || 'Collaborator'}
+                  className="block h-full transition-transform duration-200 hover:-translate-y-0.5"
+                >
+                  {inner}
+                </a>
+              ) : (
+                <div key={`${collab.name}-${index}`} className="h-full">
+                  {inner}
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="clay-surface mx-auto mt-8 max-w-2xl px-8 py-10 text-center">
+            <p className="font-serif text-lg font-bold text-[#3D2112]">
+              Collaboration record in progress
+            </p>
+            <p className="mt-2 text-sm leading-relaxed text-[#755E4D]">
+              As Rogha works with cafes, cultural spaces, speakers, and community partners, each
+              collaboration will be recorded here.
+            </p>
+          </div>
+        )}
       </section>
     </div>
   );
