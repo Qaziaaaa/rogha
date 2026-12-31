@@ -99,7 +99,9 @@ export async function fetchPublicEventBySlug(slug: string): Promise<RoghaEvent |
 export async function submitGuestRegistration(payload: {
   eventSlug: string;
   answers: Record<string, string>;
+  paymentCategory: string;
   screenshotFile: string;
+  studentIdFile: string;
 }): Promise<{
   id: string;
   referenceCode: string;
@@ -367,11 +369,33 @@ export function exportRegistrationsCsv(
       }
     }
   }
-  const baseHeaders = ['Pass Code', 'Event', 'Status', 'Submitted', 'Screenshot'];
+  const categoryLabel = (value: string) =>
+    value === 'student' ? 'Student' : value === 'regular' ? 'Regular' : '';
+  const baseHeaders = [
+    'Pass Code',
+    'Event',
+    'Status',
+    'Category',
+    'Payment screenshot',
+    'Student ID screenshot',
+    'Submitted',
+  ];
   const allHeaders =
     customLabels.length > 0
       ? [...baseHeaders, ...customLabels]
-      : ['Pass Code', 'Event', 'Name', 'Email', 'Phone', 'Status', 'Note', 'Submitted'];
+      : [
+          'Pass Code',
+          'Event',
+          'Name',
+          'Email',
+          'Phone',
+          'Category',
+          'Status',
+          'Note',
+          'Payment screenshot',
+          'Student ID screenshot',
+          'Submitted',
+        ];
 
   const escapeCsv = (val: string) => `"${String(val || '').replaceAll('"', '""')}"`;
 
@@ -384,8 +408,10 @@ export function exportRegistrationsCsv(
           r.referenceCode,
           r.eventTitle,
           r.status,
-          r.createdAt,
+          categoryLabel(r.paymentCategory),
           r.screenshotFile ? 'Yes' : 'No',
+          r.studentIdFile ? 'Yes' : 'No',
+          r.createdAt,
           ...customLabels.map((lbl) => answerMap.get(lbl) || ''),
         ]
           .map(escapeCsv)
@@ -397,8 +423,11 @@ export function exportRegistrationsCsv(
         r.fullName,
         r.email,
         r.phone,
+        categoryLabel(r.paymentCategory),
         r.status,
         r.note,
+        r.screenshotFile ? 'Yes' : 'No',
+        r.studentIdFile ? 'Yes' : 'No',
         r.createdAt,
       ]
         .map(escapeCsv)
