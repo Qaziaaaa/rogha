@@ -2,24 +2,19 @@ import {useState} from 'react';
 import {ROGHA_LOGO_PATH} from '../types/rogha';
 
 /**
- * Enlarged circular claymorphic medallion showing the ENTIRE Rogha logo
- * (dove wingtip, full ROGHA wordmark, Pashto روغه, and subtitle) with zero clipping.
+ * Direct Rogha logo mark with no surrounding frame, badge background, or clipping.
  */
 export function RoghaLogoCircle({
-  sizeClass = 'h-[72px] w-[72px]',
+  sizeClass = 'w-[140px]',
 }: {
   sizeClass?: string;
 }) {
   return (
-    <span
-      className={`clay-logo-ring relative inline-flex ${sizeClass} shrink-0 items-center justify-center overflow-hidden p-[3px]`}
-    >
-      <img
-        src={ROGHA_LOGO_PATH}
-        alt="Rogha | A Community Club of Intellectuals"
-        className="h-full w-full rounded-full object-contain"
-      />
-    </span>
+    <img
+      src={ROGHA_LOGO_PATH}
+      alt="Rogha | A Community Club of Intellectuals"
+      className={`h-auto shrink-0 ${sizeClass}`}
+    />
   );
 }
 
