@@ -8,6 +8,7 @@ interface ImageUploadFieldProps {
   label?: string;
   hint?: string;
   aspectClassName?: string;
+  fitClassName?: string;
   allowLink?: boolean;
 }
 
@@ -17,6 +18,7 @@ export function ImageUploadField({
   label = 'Cover photo',
   hint = 'JPG, PNG, or WebP. Resized automatically.',
   aspectClassName = 'aspect-[16/9]',
+  fitClassName = 'object-cover',
   allowLink = true,
 }: ImageUploadFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -79,7 +81,7 @@ export function ImageUploadField({
           <img
             src={value}
             alt="Uploaded preview"
-            className={`${aspectClassName} max-h-[220px] w-full object-cover`}
+            className={`${aspectClassName} max-h-[220px] w-full ${fitClassName}`}
           />
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#DFD0B8] bg-[#FAF5EC] px-3.5 py-2.5">
             <button
