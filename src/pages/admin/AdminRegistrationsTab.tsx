@@ -87,7 +87,11 @@ export function AdminRegistrationsTab({
 }: AdminRegistrationsTabProps) {
   const [statusFilter, setStatusFilter] = useState<'all' | RegistrationStatus>('all');
   const [eventFilter, setEventFilter] = useState<string>('all');
-  const [lightboxShot, setLightboxShot] = useState<{file: string; name: string} | null>(null);
+  const [lightboxShot, setLightboxShot] = useState<{
+    file: string;
+    name: string;
+    label: string;
+  } | null>(null);
   const [whatsappPrompt, setWhatsappPrompt] = useState<{
     reg: EventRegistration;
     message: string;
@@ -270,6 +274,11 @@ export function AdminRegistrationsTab({
                     >
                       {reg.status}
                     </span>
+                    {reg.paymentCategory ? (
+                      <span className="rounded-md border border-[#C9D8E8] bg-[#F1F6FB] px-2 py-0.5 text-[11px] font-semibold text-[#315779]">
+                        {reg.paymentCategory === 'student' ? 'Student' : 'Regular'}
+                      </span>
+                    ) : null}
                   </div>
 
                   <p className="text-xs font-medium text-[#B86128]">{reg.eventTitle}</p>
@@ -324,16 +333,37 @@ export function AdminRegistrationsTab({
                     <span>WhatsApp</span>
                   </button>
 
-                  {reg.screenshotFile ? (
+                  {reg.paymentCategory === 'student' && reg.studentIdFile ? (
                     <button
                       type="button"
                       onClick={() =>
-                        setLightboxShot({file: reg.screenshotFile, name: reg.fullName})
+                        setLightboxShot({
+                          file: reg.studentIdFile,
+                          name: reg.fullName,
+                          label: 'Student ID',
+                        })
                       }
                       className="clay-btn-secondary inline-flex min-h-[44px] items-center justify-center gap-1.5 px-3.5 text-xs font-semibold sm:min-h-[40px]"
                     >
                       <ImageIcon className="h-4 w-4 text-[#B86128] sm:h-3.5 sm:w-3.5" />
-                      <span>Screenshot</span>
+                      <span>Student ID</span>
+                    </button>
+                  ) : null}
+
+                  {reg.screenshotFile ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setLightboxShot({
+                          file: reg.screenshotFile,
+                          name: reg.fullName,
+                          label: 'Payment',
+                        })
+                      }
+                      className="clay-btn-secondary inline-flex min-h-[44px] items-center justify-center gap-1.5 px-3.5 text-xs font-semibold sm:min-h-[40px]"
+                    >
+                      <ImageIcon className="h-4 w-4 text-[#B86128] sm:h-3.5 sm:w-3.5" />
+                      <span>Payment</span>
                     </button>
                   ) : null}
 
@@ -448,7 +478,10 @@ export function AdminRegistrationsTab({
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#D6C3A5] sm:hidden" aria-hidden="true" />
             <div className="mb-3 flex items-center justify-between gap-3">
               <p className="truncate font-serif text-base font-bold text-[#3D2112] sm:text-lg">
-                {lightboxShot.name}
+                {lightboxShot.name}{' '}
+                <span className="font-sans text-xs font-semibold text-[#B86128]">
+                  · {lightboxShot.label}
+                </span>
               </p>
               <button
                 type="button"
@@ -461,7 +494,7 @@ export function AdminRegistrationsTab({
             </div>
             <ProtectedScreenshot
               filename={lightboxShot.file}
-              alt={`Payment screenshot from ${lightboxShot.name}`}
+              alt={`${lightboxShot.label} screenshot from ${lightboxShot.name}`}
               className="mx-auto max-h-[68dvh] w-auto rounded-[12px] object-contain"
             />
           </div>
@@ -472,7 +505,7 @@ export function AdminRegistrationsTab({
         open={Boolean(confirmDelete)}
         title="Delete registration?"
         itemName={confirmDelete?.fullName || ''}
-        description="This permanently removes their application details and payment screenshot."
+        description="This permanently removes their application details and uploaded screenshots."
         confirmLabel="Delete registration"
         busy={deleteBusy}
         onCancel={() => setConfirmDelete(null)}
