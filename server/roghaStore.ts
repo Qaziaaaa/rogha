@@ -4,6 +4,7 @@ import {Binary, MongoClient, type Db} from 'mongodb';
 export type EventStatus = 'upcoming' | 'done';
 export type RegistrationStatus = 'pending' | 'approved' | 'declined';
 export type FormFieldType = 'text' | 'email' | 'phone' | 'textarea' | 'select';
+export type PaymentCategory = '' | 'regular' | 'student';
 
 export interface EventFormField {
   id: string;
@@ -24,6 +25,7 @@ export interface RoghaEvent {
   slug: string;
   title: string;
   subtitle: string;
+  speaker: string;
   shortDescription: string;
   description: string;
   date: string;
@@ -52,7 +54,9 @@ export interface EventRegistration {
   phone: string;
   note: string;
   answers: RegistrationAnswer[];
+  paymentCategory: PaymentCategory;
   screenshotFile: string;
+  studentIdFile: string;
   status: RegistrationStatus;
   createdAt: string;
   updatedAt: string;
@@ -141,10 +145,10 @@ export const DEFAULT_FORM_FIELDS: EventFormField[] = [
   },
   {
     id: 'affiliation',
-    label: 'University / Profession',
+    label: 'Profession',
     type: 'text',
     required: false,
-    placeholder: 'Student, researcher, reader...',
+    placeholder: 'Student, researcher, engineer, reader...',
     options: [],
   },
   {
