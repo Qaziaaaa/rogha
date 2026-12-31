@@ -557,27 +557,36 @@ export function HomePage() {
           <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {settings.collaborators.map((collab, index) => {
               const inner = (
-                <div className="clay-surface flex h-full flex-col items-center justify-center gap-2.5 px-6 py-5 text-center">
+                <div className="clay-surface flex h-full flex-col items-center justify-center gap-2 px-6 py-6 text-center">
                   {collab.logoUrl ? (
-                    <img
-                      src={collab.logoUrl}
-                      alt={collab.name || 'Collaborator logo'}
-                      referrerPolicy="no-referrer"
-                      loading="lazy"
-                      className="max-h-12 w-auto max-w-[180px] object-contain"
-                    />
+                    <div className="flex h-12 w-full items-center justify-center">
+                      <img
+                        src={collab.logoUrl}
+                        alt={collab.name || 'Collaborator logo'}
+                        referrerPolicy="no-referrer"
+                        loading="lazy"
+                        className="max-h-12 w-auto max-w-[180px] object-contain"
+                      />
+                    </div>
                   ) : null}
-                  <span className="font-serif text-lg font-bold leading-snug text-[#3D2112]">
-                    {collab.name || 'Collaborator'}
-                  </span>
+                  {collab.name ? (
+                    <span className="font-serif text-lg font-bold leading-snug text-[#3D2112]">
+                      {collab.name}
+                    </span>
+                  ) : null}
                   {collab.note ? (
                     <span className="text-xs leading-relaxed text-[#755E4D]">{collab.note}</span>
+                  ) : null}
+                  {collab.url ? (
+                    <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-[#B86128]">
+                      Visit partner <ArrowUpRight className="h-3 w-3" />
+                    </span>
                   ) : null}
                 </div>
               );
               return collab.url ? (
                 <a
-                  key={`${collab.name}-${index}`}
+                  key={`${collab.name || collab.logoUrl}-${index}`}
                   href={collab.url}
                   target="_blank"
                   rel="noreferrer"
@@ -587,7 +596,7 @@ export function HomePage() {
                   {inner}
                 </a>
               ) : (
-                <div key={`${collab.name}-${index}`} className="h-full">
+                <div key={`${collab.name || collab.logoUrl}-${index}`} className="h-full">
                   {inner}
                 </div>
               );

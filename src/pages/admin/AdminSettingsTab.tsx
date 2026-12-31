@@ -1,4 +1,5 @@
 import {useEffect, useState, type FormEvent} from 'react';
+import {ArrowDown, ArrowUp} from 'lucide-react';
 import {adminSaveSettings} from '../../lib/api';
 import {ImageUploadField} from '../../components/ImageUploadField';
 import {
@@ -80,6 +81,16 @@ export function AdminSettingsTab({
       ...prev,
       collaborators: prev.collaborators.filter((_, i) => i !== index),
     }));
+  };
+
+  const moveCollaborator = (index: number, direction: -1 | 1) => {
+    setForm((prev) => {
+      const next = [...prev.collaborators];
+      const target = index + direction;
+      if (target < 0 || target >= next.length) return prev;
+      [next[index], next[target]] = [next[target], next[index]];
+      return {...prev, collaborators: next};
+    });
   };
 
   const handleSave = async (e: FormEvent) => {
@@ -240,10 +251,16 @@ export function AdminSettingsTab({
       <div className="border-t border-[#DFD0B8] pt-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="font-serif text-lg font-bold text-[#3D2112]">Collaboration record</h3>
+            <h3 className="font-serif text-lg font-bold text-[#3D2112]">
+              Collaboration record{' '}
+              <span className="font-sans text-xs font-medium text-[#755E4D]">
+                ({form.collaborators.length}/12)
+              </span>
+            </h3>
             <p className="text-xs text-[#755E4D]">
               A professional track of the people, venues, and organizations Rogha has worked with.
-              Shown at the bottom of the home page.
+              Shown at the bottom of the home page. Each entry needs a name or logo; blank entries
+              are ignored when saved.
             </p>
           </div>
           <button
@@ -266,17 +283,39 @@ export function AdminSettingsTab({
                 key={index}
                 className="space-y-3 rounded-[14px] border border-[#DFD0B8] bg-[#FAF5EC] p-4"
               >
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-xs font-semibold text-[#B86128]">
                     Collaborator {index + 1}
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => removeCollaborator(index)}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-[#963322] hover:underline"
-                  >
-                    Remove
-                  </button>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => moveCollaborator(index, -1)}
+                      disabled={index === 0}
+                      aria-label={`Move collaborator ${index + 1} up`}
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 text-xs font-medium text-[#755E4D] hover:text-[#B86128] disabled:opacity-40"
+                    >
+                      <ArrowUp className="h-3.5 w-3.5" />
+                      <span>Up</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => moveCollaborator(index, 1)}
+                      disabled={index === form.collaborators.length - 1}
+                      aria-label={`Move collaborator ${index + 1} down`}
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 text-xs font-medium text-[#755E4D] hover:text-[#B86128] disabled:opacity-40"
+                    >
+                      <ArrowDown className="h-3.5 w-3.5" />
+                      <span>Down</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeCollaborator(index)}
+                      className="inline-flex min-h-[36px] items-center gap-1 text-xs font-medium text-[#963322] hover:underline"
+                    >
+                      Remove
+                    </button>
+                  </div>
                 </div>
                 <ImageUploadField
                   label="Logo"
