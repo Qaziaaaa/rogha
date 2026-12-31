@@ -1138,19 +1138,19 @@ export async function deleteRegistration(id: string): Promise<EventRegistration 
 
 // --- Gallery ---
 
+function normalizeGalleryPhoto(photo: GalleryPhoto): GalleryPhoto {
+  return {...photo, imageUrl: normalizeAssetUrl(photo.imageUrl)};
+}
+
 export async function listGallery(): Promise<GalleryPhoto[]> {
   await initStore();
-  const normalize = (photo: GalleryPhoto): GalleryPhoto => ({
-    ...photo,
-    imageUrl: normalizeAssetUrl(photo.imageUrl),
-  });
   if (cache.db) {
     const rows = await cache.db.collection<GalleryPhoto>('gallery').find({}).sort({createdAt: -1}).toArray();
-    return rows.map((r) => normalize(stripMongoId(r) as GalleryPhoto));
+    return rows.map((r) => normalizeGalleryPhoto(stripMongoId(r) as GalleryPhoto));
   }
   return Array.from(memGallery.values())
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .map(normalize);
+    .map(normalizeGalleryPhoto);
 }
 
 export async function createGalleryPhoto(raw: Record<string, unknown>): Promise<GalleryPhoto> {
@@ -1193,11 +1193,11 @@ export async function updateGalleryPhoto(
     const res = await cache.db
       .collection<GalleryPhoto>('gallery')
       .findOneAndUpdate({id}, {$set: patch}, {returnDocument: 'after'});
-    return res ? (stripMongoId(res) as GalleryPhoto) : null;
+    return res ? normalizeGalleryPhoto(stripMongoId(res) as GalleryPhoto) : null;
   }
   const existing = memGallery.get(id);
   if (!existing) return null;
-  const updated = {...existing, ...patch};
+  const updated = normalizeGalleryPhoto({...existing, ...patch});
   memGallery.set(id, updated);
   return updated;
 }
