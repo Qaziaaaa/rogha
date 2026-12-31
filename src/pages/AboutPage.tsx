@@ -3,6 +3,7 @@ import {ArrowRight, Instagram, Mail, Phone} from 'lucide-react';
 import {useRogha} from '../context/RoghaContext';
 import {DoveMark, RoghaLogoCircle} from '../components/DoveMark';
 import {SeoHead} from '../components/SeoHead';
+import {DEFAULT_SITE_SETTINGS} from '../types/rogha';
 
 export function AboutPage() {
   const {settings, featuredUpcoming} = useRogha();
@@ -10,6 +11,11 @@ export function AboutPage() {
     .split(/\n\n+/)
     .map((p) => p.trim())
     .filter(Boolean);
+  const teamMembers = (
+    settings.teamMembers && settings.teamMembers.length > 0
+      ? settings.teamMembers
+      : DEFAULT_SITE_SETTINGS.teamMembers
+  ).slice(0, 2);
 
   return (
     <div className="mx-auto max-w-[1200px] px-6 py-14 lg:px-8">
@@ -140,6 +146,48 @@ export function AboutPage() {
           </div>
         </aside>
       </div>
+
+      <section className="mt-14 border-t border-[#DFD0B8] pt-10">
+        <p className="text-xs font-semibold text-[#B86128]">The team</p>
+        <h2 className="mt-1.5 font-serif text-3xl font-bold leading-[1.18] text-[#3D2112] sm:text-[34px]">
+          The people behind Rogha
+        </h2>
+        <div className="mt-7 grid grid-cols-1 gap-6 sm:grid-cols-2">
+          {teamMembers.map((member, index) => (
+            <article
+              key={`${member.name}-${index}`}
+              className="clay-surface flex flex-col gap-5 p-6 sm:flex-row sm:items-start"
+            >
+              {member.imageUrl ? (
+                <img
+                  src={member.imageUrl}
+                  alt={member.name || 'Rogha team member'}
+                  referrerPolicy="no-referrer"
+                  loading="lazy"
+                  className="h-24 w-24 shrink-0 rounded-[16px] border border-[#DFD0B8] object-cover"
+                />
+              ) : (
+                <div className="clay-surface-copper flex h-24 w-24 shrink-0 items-center justify-center rounded-[16px] text-[#FFF8EE]">
+                  <DoveMark className="h-10 w-12 text-[#FFE6CE]" />
+                </div>
+              )}
+              <div className="min-w-0">
+                <h3 className="font-serif text-xl font-bold leading-snug text-[#3D2112]">
+                  {member.name || 'Rogha Team'}
+                </h3>
+                {member.role ? (
+                  <p className="mt-0.5 text-xs font-semibold uppercase tracking-[0.06em] text-[#B86128]">
+                    {member.role}
+                  </p>
+                ) : null}
+                {member.bio ? (
+                  <p className="mt-2.5 text-sm leading-[1.72] text-[#5C3723]">{member.bio}</p>
+                ) : null}
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
