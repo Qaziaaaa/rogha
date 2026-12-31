@@ -580,7 +580,7 @@ filter: none;
     transform: translate3d(0, 0, 0) rotate(var(--rot)) scale(1);
   }
   50% {
-    transform: translate3d(0, -13px, 0) rotate(calc(var(--rot) + 3deg)) scale(1.035);
+    transform: translate3d(0, 13px, 0) rotate(calc(var(--rot) + 3deg)) scale(1.035);
   }
 }
 
