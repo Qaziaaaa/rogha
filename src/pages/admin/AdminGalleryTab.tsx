@@ -1,4 +1,4 @@
-import {useRef, useState, type ChangeEvent, type DragEvent} from 'react';
+import {useMemo, useRef, useState, type ChangeEvent, type DragEvent} from 'react';
 import {Star, Trash2, UploadCloud} from 'lucide-react';
 import {
   adminCreateGalleryPhoto,
@@ -26,10 +26,39 @@ export function AdminGalleryTab({
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [selectedEventSlug, setSelectedEventSlug] = useState('');
+  const [albumFilter, setAlbumFilter] = useState('all');
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<GalleryPhoto | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
+
+  const pastEvents = useMemo(() => events.filter((e) => e.status === 'done'), [events]);
+  const doneSlugs = useMemo(() => new Set(pastEvents.map((e) => e.slug)), [pastEvents]);
+  const archivePhotos = useMemo(
+    () => gallery.filter((p) => !p.eventSlug || !doneSlugs.has(p.eventSlug)),
+    [gallery, doneSlugs]
+  );
+  const albumOptions = useMemo(
+    () => [
+      ...pastEvents.map((ev) => ({
+        key: ev.slug,
+        title: ev.title,
+        photos: gallery.filter((p) => p.eventSlug === ev.slug),
+      })),
+      ...(archivePhotos.length > 0
+        ? [{key: 'rogha-archive', title: 'Rogha archive', photos: archivePhotos}]
+        : []),
+    ],
+    [pastEvents, gallery, archivePhotos]
+  );
+  const visiblePhotos =
+    albumFilter === 'all'
+      ? gallery
+      : albumFilter === 'rogha-archive'
+        ? archivePhotos
+        : gallery.filter((p) => p.eventSlug === albumFilter);
+  const activeAlbumTitle =
+    albumOptions.find((a) => a.key === albumFilter)?.title || 'All photographs';
 
   const handleFiles = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
@@ -114,14 +143,18 @@ export function AdminGalleryTab({
             value={selectedEventSlug}
             onChange={(e) => setSelectedEventSlug(e.target.value)}
             className="clay-input min-h-[44px] w-full px-3 text-base text-[#3D2112] sm:min-h-[38px] sm:w-auto sm:text-xs"
-            aria-label="Link upload to gathering"
+            aria-label="Link upload to past event album"
           >
-            <option value="">No specific gathering</option>
-            {events.map((ev) => (
-              <option key={ev.slug} value={ev.slug}>
-                {ev.title}
-              </option>
-            ))}
+            <option value="">Rogha archive (no specific event)</option>
+            {pastEvents.length > 0 ? (
+              <optgroup label="Past event albums">
+                {pastEvents.map((ev) => (
+                  <option key={ev.slug} value={ev.slug}>
+                    {ev.title}
+                  </option>
+                ))}
+              </optgroup>
+            ) : null}
           </select>
         </div>
 
@@ -171,7 +204,8 @@ export function AdminGalleryTab({
             {uploading ? 'Uploading photos...' : 'Tap to pick photos from phone'}
           </p>
           <p className="mt-1 text-xs text-[#755E4D]">
-            Select one or many photos at once (JPG, PNG, WebP).
+            Select one or many photos at once (JPG, PNG, WebP). Photos assigned to a past event
+            appear together in that event's album.
           </p>
         </div>
 
@@ -187,59 +221,102 @@ export function AdminGalleryTab({
           No photos in the gallery yet.
         </p>
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
-          {gallery.map((photo) => {
-            const isDeleting = deletingId === photo.id;
-            return (
-              <figure
-                key={photo.id}
-                className={`clay-surface overflow-hidden p-2.5 sm:p-3.5 ${
-                  isDeleting ? 'rogha-deleting-item' : ''
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setAlbumFilter('all')}
+              className={`min-h-[36px] rounded-full border px-3.5 text-xs font-semibold transition-colors ${
+                albumFilter === 'all'
+                  ? 'border-[#B86128] bg-[#B86128] text-white'
+                  : 'border-[#D6C3A5] bg-[#FAF5EC] text-[#5C3723] hover:border-[#B86128]'
+              }`}
+            >
+              All photographs ({gallery.length})
+            </button>
+            {albumOptions.map((album) => (
+              <button
+                key={album.key}
+                type="button"
+                onClick={() => setAlbumFilter(album.key)}
+                className={`min-h-[36px] max-w-full truncate rounded-full border px-3.5 text-xs font-semibold transition-colors ${
+                  albumFilter === album.key
+                    ? 'border-[#B86128] bg-[#B86128] text-white'
+                    : 'border-[#D6C3A5] bg-[#FAF5EC] text-[#5C3723] hover:border-[#B86128]'
                 }`}
               >
-                <img
-                  src={photo.imageUrl}
-                  alt={photo.title}
-                  className="aspect-[4/3] w-full rounded-[10px] bg-[#E8DAC2] object-cover"
-                />
-                <figcaption className="mt-2.5 space-y-2 sm:mt-3 sm:flex sm:items-start sm:justify-between sm:gap-2 sm:space-y-0">
-                  <div className="min-w-0">
-                    <p className="truncate font-serif text-sm font-bold text-[#3D2112] sm:text-base">
-                      {photo.title}
-                    </p>
-                    {photo.eventTitle ? (
-                      <p className="truncate text-[11px] text-[#755E4D] sm:text-xs">{photo.eventTitle}</p>
-                    ) : null}
-                  </div>
-                  <div className="grid shrink-0 grid-cols-2 gap-1.5 sm:flex sm:items-center">
-                    <button
-                      type="button"
-                      onClick={() => void handleToggleFeatured(photo)}
-                      title={photo.featured ? 'Featured on home page' : 'Show on home page'}
-                      aria-label="Toggle featured"
-                      className={`inline-flex h-10 w-full items-center justify-center rounded-lg border sm:h-8 sm:w-8 ${
-                        photo.featured
-                          ? 'border-[#B86128] bg-[#B86128]/10 text-[#B86128]'
-                          : 'border-[#DFD0B8] bg-[#FAF5EC] text-[#755E4D]'
-                      }`}
-                    >
-                      <Star className={`h-4 w-4 sm:h-3.5 sm:w-3.5 ${photo.featured ? 'fill-current' : ''}`} />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={isDeleting}
-                      onClick={() => setConfirmDelete(photo)}
-                      aria-label={`Delete ${photo.title}`}
-                      className="inline-flex h-10 w-full items-center justify-center rounded-lg border border-[#DFD0B8] bg-[#FAF5EC] text-[#755E4D] transition-colors hover:border-[#963322] hover:bg-[#FBF0EE] hover:text-[#963322] disabled:opacity-40 sm:h-8 sm:w-8"
-                    >
-                      <Trash2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                    </button>
-                  </div>
-                </figcaption>
-              </figure>
-            );
-          })}
-        </div>
+                {album.title} ({album.photos.length})
+              </button>
+            ))}
+          </div>
+          <div className="flex items-baseline justify-between gap-3 border-b border-[#D6C3A5] pb-2.5">
+            <h3 className="truncate font-serif text-lg font-bold text-[#3D2112]">
+              {activeAlbumTitle}
+            </h3>
+            <span className="shrink-0 text-xs tabular-nums text-[#755E4D]">
+              {visiblePhotos.length} {visiblePhotos.length === 1 ? 'photo' : 'photos'}
+            </span>
+          </div>
+          {visiblePhotos.length === 0 ? (
+            <p className="clay-surface px-6 py-10 text-center text-sm text-[#755E4D]">
+              No photographs in this album yet.
+            </p>
+          ) : (
+            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
+              {visiblePhotos.map((photo) => {
+                const isDeleting = deletingId === photo.id;
+                return (
+                  <figure
+                    key={photo.id}
+                    className={`clay-surface overflow-hidden p-2.5 sm:p-3.5 ${
+                      isDeleting ? 'rogha-deleting-item' : ''
+                    }`}
+                  >
+                    <img
+                      src={photo.imageUrl}
+                      alt={photo.title}
+                      className="aspect-[4/3] w-full rounded-[10px] bg-[#E8DAC2] object-cover"
+                    />
+                    <figcaption className="mt-2.5 space-y-2 sm:mt-3 sm:flex sm:items-start sm:justify-between sm:gap-2 sm:space-y-0">
+                      <div className="min-w-0">
+                        <p className="truncate font-serif text-sm font-bold text-[#3D2112] sm:text-base">
+                          {photo.title}
+                        </p>
+                        {photo.eventTitle ? (
+                          <p className="truncate text-[11px] text-[#755E4D] sm:text-xs">{photo.eventTitle}</p>
+                        ) : null}
+                      </div>
+                      <div className="grid shrink-0 grid-cols-2 gap-1.5 sm:flex sm:items-center">
+                        <button
+                          type="button"
+                          onClick={() => void handleToggleFeatured(photo)}
+                          title={photo.featured ? 'Featured on home page' : 'Show on home page'}
+                          aria-label="Toggle featured"
+                          className={`inline-flex h-10 w-full items-center justify-center rounded-lg border sm:h-8 sm:w-8 ${
+                            photo.featured
+                              ? 'border-[#B86128] bg-[#B86128]/10 text-[#B86128]'
+                              : 'border-[#DFD0B8] bg-[#FAF5EC] text-[#755E4D]'
+                          }`}
+                        >
+                          <Star className={`h-4 w-4 sm:h-3.5 sm:w-3.5 ${photo.featured ? 'fill-current' : ''}`} />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isDeleting}
+                          onClick={() => setConfirmDelete(photo)}
+                          aria-label={`Delete ${photo.title}`}
+                          className="inline-flex h-10 w-full items-center justify-center rounded-lg border border-[#DFD0B8] bg-[#FAF5EC] text-[#755E4D] transition-colors hover:border-[#963322] hover:bg-[#FBF0EE] hover:text-[#963322] disabled:opacity-40 sm:h-8 sm:w-8"
+                        >
+                          <Trash2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                        </button>
+                      </div>
+                    </figcaption>
+                  </figure>
+                );
+              })}
+            </div>
+          )}
+        </>
       )}
 
       <ConfirmDeleteModal
