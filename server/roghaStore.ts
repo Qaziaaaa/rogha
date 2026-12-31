@@ -231,7 +231,7 @@ const INITIAL_EVENTS: RoghaEvent[] = [
     feeAmount: 1999,
     feeCurrency: 'PKR',
     paymentInstructions:
-      'Regular: PKR 1,999 per person. Students: PKR 1,499 per person (refreshments included). Send via EasyPaisa, JazzCash, or bank transfer and attach your payment screenshot.',
+      'Regular: PKR 1,999 per person. Students: PKR 1,499 per person (refreshments included). Send via EasyPaisa, JazzCash, or bank transfer. Choose Regular or Student and attach the required screenshots (students: student ID + payment).',
     status: 'upcoming',
     registrationOpen: true,
     featured: true,
@@ -243,6 +243,7 @@ const INITIAL_EVENTS: RoghaEvent[] = [
     slug: 'individual-autonomy-vs-social-obligation',
     title: 'Individual Autonomy vs. Social Obligation',
     subtitle: 'A Debate on Social Contract Theory',
+    speaker: 'Dr. Imran Ahmad Sajid',
     shortDescription:
       'Hosted with Fairway Cafe and Dr. Imran Ahmad Sajid, exploring where personal freedom meets shared responsibility.',
     description:
@@ -266,6 +267,7 @@ const INITIAL_EVENTS: RoghaEvent[] = [
     slug: 'peshawar-the-lost-legacy',
     title: 'Peshawar: The Lost Legacy',
     subtitle: 'Morning Walk through Androon-e-Shehar',
+    speaker: 'Dr. Abdul Samad',
     shortDescription:
       'A guided heritage morning exploring the archaeology and forgotten stories of old Peshawar with Dr. Abdul Samad.',
     description:
@@ -584,6 +586,7 @@ function hydrateEvent(raw: Record<string, any>): RoghaEvent {
     slug: clean.slug || '',
     title: clean.title || '',
     subtitle: clean.subtitle || '',
+    speaker: clean.speaker || LEGACY_EVENT_SPEAKERS[clean.slug || ''] || '',
     shortDescription: clean.shortDescription || '',
     description: clean.description || '',
     date: clean.date || '',
@@ -639,7 +642,12 @@ function hydrateRegistration(raw: Record<string, any>): EventRegistration {
     phone: clean.phone || '',
     note: clean.note || '',
     answers,
+    paymentCategory:
+      clean.paymentCategory === 'student' || clean.paymentCategory === 'regular'
+        ? clean.paymentCategory
+        : '',
     screenshotFile: clean.screenshotFile || '',
+    studentIdFile: clean.studentIdFile || '',
     status:
       clean.status === 'approved' || clean.status === 'declined' ? clean.status : 'pending',
     createdAt: clean.createdAt || SEED_NOW,
@@ -766,6 +774,7 @@ function normalizeEventInput(raw: Record<string, unknown>, existing?: RoghaEvent
     slug,
     title,
     subtitle: cleanText(raw.subtitle, 160),
+    speaker: cleanText(raw.speaker ?? existing?.speaker, 160),
     shortDescription: cleanText(raw.shortDescription, 400),
     description: cleanText(raw.description, 5000),
     date: cleanDateString(raw.date),
@@ -837,7 +846,9 @@ export async function createRegistration(input: {
   phone?: unknown;
   note?: unknown;
   answers?: unknown;
+  paymentCategory?: unknown;
   screenshotFile?: unknown;
+  studentIdFile?: unknown;
 }): Promise<EventRegistration> {
   await initStore();
   const event = await getEventBySlug(input.eventSlug);
@@ -944,18 +955,44 @@ export async function createRegistration(input: {
     }
   }
 
+  const paymentCategory: PaymentCategory =
+    input.paymentCategory === 'student'
+      ? 'student'
+      : input.paymentCategory === 'regular'
+      ? 'regular'
+      : '';
   const screenshotFile =
     typeof input.screenshotFile === 'string' ? input.screenshotFile.trim() : '';
-  if (event.feeAmount > 0 && !isValidImageFilename(screenshotFile)) {
-    throw new Error('Please upload your payment screenshot before submitting.');
+  const studentIdFile =
+    paymentCategory === 'student' && typeof input.studentIdFile === 'string'
+      ? input.studentIdFile.trim()
+      : '';
+
+  if (event.feeAmount > 0 && !paymentCategory) {
+    throw new Error('Please choose a payment category (Regular or Student).');
   }
   if (screenshotFile && !isValidImageFilename(screenshotFile)) {
     throw new Error('Invalid payment screenshot reference.');
+  }
+  if (studentIdFile && !isValidImageFilename(studentIdFile)) {
+    throw new Error('Invalid student ID screenshot reference.');
+  }
+  if (event.feeAmount > 0 && !screenshotFile) {
+    throw new Error('Please upload your payment screenshot before submitting.');
+  }
+  if (paymentCategory === 'student' && !studentIdFile) {
+    throw new Error('Please upload your student ID screenshot before submitting.');
   }
   if (screenshotFile) {
     const exists = await getImageAsset(screenshotFile, 'private');
     if (!exists) {
       throw new Error('Uploaded payment screenshot could not be found. Please upload it again.');
+    }
+  }
+  if (studentIdFile) {
+    const exists = await getImageAsset(studentIdFile, 'private');
+    if (!exists) {
+      throw new Error('Uploaded student ID screenshot could not be found. Please upload it again.');
     }
   }
 
@@ -970,7 +1007,9 @@ export async function createRegistration(input: {
     phone,
     note,
     answers: collectedAnswers,
+    paymentCategory,
     screenshotFile,
+    studentIdFile,
     status: 'pending',
     createdAt: now,
     updatedAt: now,
