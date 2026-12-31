@@ -496,9 +496,11 @@ export function HomePage() {
               photos={sliderPhotos}
               ariaLabel="Rotating Rogha archive photographs"
               getHref={(photo) =>
-                photo.eventSlug && doneSlugs.has(photo.eventSlug)
-                  ? `/gallery?album=${encodeURIComponent(photo.eventSlug)}`
-                  : '/gallery'
+                `/gallery?album=${encodeURIComponent(
+                  photo.eventSlug && doneSlugs.has(photo.eventSlug)
+                    ? photo.eventSlug
+                    : 'rogha-archive'
+                )}&photo=${encodeURIComponent(photo.id)}`
               }
             />
           </div>
