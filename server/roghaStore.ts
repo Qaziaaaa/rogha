@@ -227,7 +227,7 @@ const INITIAL_EVENTS: RoghaEvent[] = [
     time: '2:00 PM - 5:00 PM',
     venueName: 'Golf Club, Peshawar',
     venueAddress: 'PAF Golf Club, Peshawar Cantt',
-    coverImageUrl: '/assets/aistudio/image_d501bed8.png',
+    coverImageUrl: '/images/event-poster.png',
     feeAmount: 1999,
     feeCurrency: 'PKR',
     paymentInstructions:
@@ -295,7 +295,7 @@ const INITIAL_GALLERY: GalleryPhoto[] = [
     title: 'Strong Institutions or Strong Leader',
     caption:
       'Announcement plate for our December Social Gossip aur Ek Cup Chai gathering with Prof. Dr. Aamer Taj.',
-    imageUrl: '/assets/aistudio/image_d501bed8.png',
+    imageUrl: '/images/event-poster.png',
     eventSlug: 'strong-institutions-or-strong-leader',
     eventTitle: 'Does Pakistan Need Strong Institutions or a Strong Leader?',
     takenDate: '2026-12-19',
@@ -307,7 +307,7 @@ const INITIAL_GALLERY: GalleryPhoto[] = [
     title: 'Rogha Emblem & Damask Identity',
     caption:
       'The original Rogha crest combining the peace dove, English serif, and Pashto calligraphy.',
-    imageUrl: '/assets/aistudio/image.png_2f3f8311_a2763ca2.jpg',
+    imageUrl: '/images/rogha-logo.jpg',
     eventSlug: '',
     eventTitle: 'Community Identity',
     takenDate: '2026-11-01',
@@ -368,11 +368,25 @@ function cleanSlug(input: string): string {
     .slice(0, 72);
 }
 
+const LEGACY_ASSET_URLS: Record<string, string> = {
+  '/assets/aistudio/image.png_2f3f8311_a2763ca2.jpg': '/images/rogha-logo.jpg',
+  '/assets/aistudio/image_d501bed8.png': '/images/event-poster.png',
+};
+
+function normalizeAssetUrl(s: string): string {
+  return LEGACY_ASSET_URLS[s] || s;
+}
+
 function cleanUrlOrPath(value: unknown): string {
   const s = cleanText(value, 500);
   if (!s) return '';
-  if (s.startsWith('/uploads/') || s.startsWith('/assets/') || s.startsWith('/api/images/')) {
-    return s;
+  if (
+    s.startsWith('/uploads/') ||
+    s.startsWith('/images/') ||
+    s.startsWith('/assets/') ||
+    s.startsWith('/api/images/')
+  ) {
+    return normalizeAssetUrl(s);
   }
   if (/^https?:\/\//i.test(s)) return s;
   return '';
@@ -593,7 +607,7 @@ function hydrateEvent(raw: Record<string, any>): RoghaEvent {
     time: clean.time || '',
     venueName: clean.venueName || '',
     venueAddress: clean.venueAddress || '',
-    coverImageUrl: clean.coverImageUrl || '',
+    coverImageUrl: normalizeAssetUrl(clean.coverImageUrl || ''),
     feeAmount: typeof clean.feeAmount === 'number' ? clean.feeAmount : 0,
     feeCurrency: clean.feeCurrency || 'PKR',
     paymentInstructions: clean.paymentInstructions || '',
@@ -1126,11 +1140,17 @@ export async function deleteRegistration(id: string): Promise<EventRegistration 
 
 export async function listGallery(): Promise<GalleryPhoto[]> {
   await initStore();
+  const normalize = (photo: GalleryPhoto): GalleryPhoto => ({
+    ...photo,
+    imageUrl: normalizeAssetUrl(photo.imageUrl),
+  });
   if (cache.db) {
     const rows = await cache.db.collection<GalleryPhoto>('gallery').find({}).sort({createdAt: -1}).toArray();
-    return rows.map((r) => stripMongoId(r) as GalleryPhoto);
+    return rows.map((r) => normalize(stripMongoId(r) as GalleryPhoto));
   }
-  return Array.from(memGallery.values()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return Array.from(memGallery.values())
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .map(normalize);
 }
 
 export async function createGalleryPhoto(raw: Record<string, unknown>): Promise<GalleryPhoto> {
