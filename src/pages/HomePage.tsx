@@ -1,8 +1,9 @@
 import {Link} from 'react-router-dom';
-import {ArrowRight, ArrowUpRight, Calendar, MapPin} from 'lucide-react';
+import {ArrowRight, ArrowUpRight, Calendar, Clock, MapPin, Mic} from 'lucide-react';
 import {useRogha} from '../context/RoghaContext';
 import {formatEventDate, formatFee, formatShortDate} from '../lib/api';
 import {DoveMark, EditorialCover} from '../components/DoveMark';
+import {GallerySlider} from '../components/GallerySlider';
 import {
   DEFAULT_SITE_DESCRIPTION,
   DEFAULT_SITE_TITLE,
@@ -36,7 +37,7 @@ export function HomePage() {
         }}
       />
       {/* 1. Editorial Community Salon Masthead Hero */}
-      <section className="hero-stage relative isolate pb-12 pt-16 md:pb-16 md:pt-12 lg:pb-20 lg:pt-16">
+      <section className="hero-stage relative isolate pb-6 pt-3 md:pb-8 md:pt-3 lg:pb-8 lg:pt-3">
         <div className="relative">
           <div aria-hidden="true" className="hero-ornaments">
           <div className="hero-halo" />
@@ -78,31 +79,31 @@ export function HomePage() {
           />
           </div>
 
-          <div className="relative z-10 mx-auto max-w-4xl text-center">
-          <div className="flex items-center justify-center gap-4 text-xs font-medium tracking-[0.06em] text-[#755E4D]">
+          <div className="hero-copy relative z-10 mx-auto max-w-4xl pb-24 pt-20 text-center sm:pt-24">
+          <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 sm:gap-x-3.5">
             <span className="hidden h-px w-12 bg-[#D6C3A5] sm:block" aria-hidden="true" />
             <span className="font-pashto text-lg font-semibold tracking-normal text-[#B86128]" dir="rtl">
               روغه
             </span>
-            <span aria-hidden="true">·</span>
-            <span className="uppercase">{settings.city || 'Peshawar, Pakistan'}</span>
-            <span aria-hidden="true" className="hidden lg:inline">·</span>
-            <span className="hidden uppercase lg:inline">A Community Club of Intellectuals</span>
+            <span className="text-xs text-[#B86128]" aria-hidden="true">·</span>
+            <span className="text-[10px] font-semibold uppercase tracking-[0.09em] text-[#755E4D] sm:text-xs">
+              Where books, a cup of chai &amp; curious minds meet
+            </span>
             <span className="hidden h-px w-12 bg-[#D6C3A5] sm:block" aria-hidden="true" />
           </div>
 
           <h1 className="mt-7 font-serif text-[clamp(2.45rem,5.4vw,4.35rem)] font-bold leading-[1.1] tracking-[-0.02em] text-[#3D2112]">
-            Conversations worth
+            A Community Club of
             <br className="hidden sm:block" />{' '}
-            <span className="italic font-normal text-[#B86128]">gathering</span> for.
+            <span className="italic font-normal text-[#B86128]">Intellectuals</span>
           </h1>
 
           <p className="mx-auto mt-6 max-w-2xl text-[16px] leading-[1.78] text-[#5C3723] sm:text-[17px]">
-            Discover. Learn. Connect. An independent club in Peshawar bringing curious people
-            together over tea debates, heritage walks, and honest conversation.
+            Discover. Learn. Connect. An independent community club for curious minds, gathering
+            around tea debates, heritage walks, and honest conversation.
           </p>
 
-          <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-3 sm:mt-9 sm:gap-4">
             <Link
               to={featuredUpcoming?.registrationOpen ? '/register' : '/events'}
               className="clay-btn-primary inline-flex min-h-[48px] items-center gap-2.5 px-7 py-3 text-sm font-semibold whitespace-nowrap shrink-0"
@@ -124,47 +125,47 @@ export function HomePage() {
         </div>
         </div>
 
-        {/* Horizontal Salon Dispatch Bar */}
-        <div className="relative z-10 mx-auto mt-28 max-w-4xl sm:mt-16 lg:mt-12">
+        {/* Featured Next Gathering — large editorial card */}
+        <div className="relative z-10 mx-auto mt-2 max-w-5xl">
           {loadingPublic ? (
-            <div className="clay-surface h-[98px] animate-pulse" />
+            <div className="clay-surface h-[340px] animate-pulse" />
           ) : featuredUpcoming ? (
-            <div className="clay-surface flex flex-col items-start justify-between gap-6 p-6 sm:flex-row sm:items-center sm:p-7">
-              <div className="flex items-center gap-5">
-                <div className="clay-surface-copper flex h-[72px] w-[72px] shrink-0 flex-col items-center justify-center rounded-[14px] text-center text-[#FFF8EE]">
-                  {hasFeaturedDate ? (
-                    <>
-                      <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#FFE6CE]">
-                        {new Date(`${featuredUpcoming.date}T12:00:00Z`).toLocaleDateString('en-US', {
-                          month: 'short',
-                          timeZone: 'UTC',
-                        })}
-                      </span>
-                      <span className="font-serif text-2xl font-bold leading-none tabular-nums">
-                        {new Date(`${featuredUpcoming.date}T12:00:00Z`).toLocaleDateString('en-US', {
-                          day: '2-digit',
-                          timeZone: 'UTC',
-                        })}
-                      </span>
-                    </>
+            <article className="clay-surface group overflow-hidden p-0">
+              <div className="grid grid-cols-1 md:grid-cols-12">
+                <div className="relative min-h-[230px] overflow-hidden bg-[#E8DAC2] md:col-span-5 md:min-h-[390px]">
+                  {featuredUpcoming.coverImageUrl ? (
+                    <img
+                      src={featuredUpcoming.coverImageUrl}
+                      alt={featuredUpcoming.title}
+                      referrerPolicy="no-referrer"
+                      className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                    />
                   ) : (
-                    <>
-                      <Calendar className="h-5 w-5 text-[#FFE6CE]" />
-                      <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.06em]">
-                        TBA
-                      </span>
-                    </>
+                    <EditorialCover
+                      imageUrl=""
+                      title={featuredUpcoming.title}
+                      subtitle={featuredUpcoming.subtitle}
+                      dateLabel={featuredUpcoming.date ? formatShortDate(featuredUpcoming.date) : ''}
+                      variant="copper"
+                      aspectClassName="h-full min-h-[230px] w-full md:min-h-[390px]"
+                      className="rounded-none shadow-none"
+                    />
                   )}
                 </div>
-                <div>
-                  <div className="flex flex-wrap items-center gap-x-2 text-xs text-[#755E4D]">
-                    <span className="font-semibold text-[#B86128]">Next gathering</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="tabular-nums">
-                      {formatFee(featuredUpcoming.feeAmount, featuredUpcoming.feeCurrency)}
+
+                <div className="flex flex-col justify-center p-6 sm:p-8 md:col-span-7 lg:p-10">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="rounded-full border border-[#E5C59A] bg-[#FCF4E8] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#964918]">
+                      Next gathering
                     </span>
+                    {hasFeaturedDate ? (
+                      <span className="text-xs font-medium tabular-nums text-[#755E4D]">
+                        {formatShortDate(featuredUpcoming.date)}
+                      </span>
+                    ) : null}
                   </div>
-                  <h2 className="mt-1 font-serif text-xl font-bold leading-snug text-[#3D2112]">
+
+                  <h2 className="mt-4 font-serif text-2xl font-bold leading-[1.18] text-[#3D2112] sm:text-3xl lg:text-[34px]">
                     <Link
                       to={`/events/${featuredUpcoming.slug}`}
                       className="transition-colors hover:text-[#B86128]"
@@ -172,39 +173,119 @@ export function HomePage() {
                       {featuredUpcoming.title}
                     </Link>
                   </h2>
-                  <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#5C3723]">
-                    <span className="inline-flex items-center gap-1">
-                      <Calendar className="h-3.5 w-3.5 text-[#B86128]" />
-                      {formatEventDate(featuredUpcoming.date)}
-                      {featuredUpcoming.time ? ` · ${featuredUpcoming.time}` : ''}
-                    </span>
-                    {featuredUpcoming.venueName ? (
-                      <span className="inline-flex items-center gap-1">
-                        <MapPin className="h-3.5 w-3.5 text-[#B86128]" />
-                        {featuredUpcoming.venueName}
-                      </span>
+
+                  {featuredUpcoming.subtitle ? (
+                    <p className="mt-2 font-serif text-base italic text-[#5C3723] sm:text-lg">
+                      {featuredUpcoming.subtitle}
+                    </p>
+                  ) : null}
+
+                  {featuredUpcoming.speaker ? (
+                    <p className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-[#B86128]">
+                      <Mic className="h-4 w-4 shrink-0" />
+                      <span>With {featuredUpcoming.speaker}</span>
+                    </p>
+                  ) : null}
+
+                  {featuredUpcoming.shortDescription ? (
+                    <p className="mt-4 line-clamp-3 text-sm leading-[1.75] text-[#5C3723]">
+                      {featuredUpcoming.shortDescription}
+                    </p>
+                  ) : null}
+
+                  <dl className="mt-6 grid grid-cols-1 gap-x-5 gap-y-3.5 text-sm text-[#5C3723] sm:grid-cols-2">
+                    <div className="flex items-start gap-2.5">
+                      <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-[#B86128]" />
+                      <div>
+                        <dt className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#755E4D]">
+                          Date
+                        </dt>
+                        <dd className="mt-0.5 leading-snug">
+                          {featuredUpcoming.date
+                            ? formatEventDate(featuredUpcoming.date)
+                            : 'Date to be announced'}
+                        </dd>
+                      </div>
+                    </div>
+                    {featuredUpcoming.time ? (
+                      <div className="flex items-start gap-2.5">
+                        <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[#B86128]" />
+                        <div>
+                          <dt className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#755E4D]">
+                            Time
+                          </dt>
+                          <dd className="mt-0.5 leading-snug">{featuredUpcoming.time}</dd>
+                        </div>
+                      </div>
                     ) : null}
+                    {featuredUpcoming.venueName ? (
+                      <div className="flex items-start gap-2.5 sm:col-span-2">
+                        <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#B86128]" />
+                        <div>
+                          <dt className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#755E4D]">
+                            Venue
+                          </dt>
+                          <dd className="mt-0.5 leading-snug">
+                            {featuredUpcoming.venueName}
+                            {featuredUpcoming.venueAddress ? (
+                              <span className="text-[#755E4D]">
+                                {' '}
+                                · {featuredUpcoming.venueAddress}
+                              </span>
+                            ) : null}
+                          </dd>
+                        </div>
+                      </div>
+                    ) : null}
+                    <div className="flex items-start gap-2.5">
+                      <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-[#B86128] text-[10px] font-bold text-[#B86128]">
+                        ₨
+                      </span>
+                      <div>
+                        <dt className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#755E4D]">
+                          Fee
+                        </dt>
+                        <dd className="mt-0.5 leading-snug tabular-nums">
+                          {formatFee(featuredUpcoming.feeAmount, featuredUpcoming.feeCurrency)}
+                        </dd>
+                      </div>
+                    </div>
+                  </dl>
+
+                  <div className="mt-7 flex flex-wrap items-center gap-3">
+                    <Link
+                      to={
+                        featuredUpcoming.registrationOpen
+                          ? '/register'
+                          : `/events/${featuredUpcoming.slug}`
+                      }
+                      className="clay-btn-primary inline-flex min-h-[46px] items-center gap-2 px-6 py-2.5 text-sm font-semibold"
+                    >
+                      <span>
+                        {featuredUpcoming.registrationOpen
+                          ? 'Register for this gathering'
+                          : 'View gathering'}
+                      </span>
+                      <ArrowRight className="h-4 w-4" />
+                    </Link>
+                    {featuredUpcoming.registrationOpen ? (
+                      <Link
+                        to={`/events/${featuredUpcoming.slug}`}
+                        className="clay-btn-secondary inline-flex min-h-[46px] items-center px-5 py-2.5 text-sm font-semibold"
+                      >
+                        Details
+                      </Link>
+                    ) : null}
+                  </div>
+
+                  <p className="mt-3 text-xs text-[#755E4D]">
+                    {featuredUpcoming.registrationOpen
+                      ? 'Registrations are open — reserve your seat online.'
+                      : 'Announcement — full details are available on the event page.'}
                   </p>
                 </div>
               </div>
-
-              <div className="flex w-full items-center justify-between gap-4 border-t border-[#DFD0B8] pt-4 sm:w-auto sm:flex-col sm:items-end sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0">
-                <span className="text-xs font-medium text-[#755E4D] whitespace-nowrap">
-                  {featuredUpcoming.registrationOpen ? 'Registrations open' : 'Announcement'}
-                </span>
-                <Link
-                  to={
-                    featuredUpcoming.registrationOpen
-                      ? '/register'
-                      : `/events/${featuredUpcoming.slug}`
-                  }
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#B86128] transition-colors hover:text-[#3D2112] whitespace-nowrap shrink-0"
-                >
-                  <span>{featuredUpcoming.registrationOpen ? 'Register' : 'View details'}</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-            </div>
+            </article>
           ) : (
             <div className="clay-surface grid grid-cols-1 divide-y divide-[#DFD0B8] px-6 py-5 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:px-8 sm:py-6">
               <div className="pb-4 sm:pb-0 sm:pr-6">
