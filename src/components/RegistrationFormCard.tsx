@@ -2,11 +2,89 @@ import {useEffect, useRef, useState, type ChangeEvent, type FormEvent} from 'rea
 import {Check, CheckCircle2, Copy, Trash2, UploadCloud} from 'lucide-react';
 import {formatFee, submitGuestRegistration} from '../lib/api';
 import {uploadPaymentScreenshot} from '../lib/uploads';
-import {DEFAULT_FORM_FIELDS, type EventFormField, type RoghaEvent} from '../types/rogha';
+import {
+  DEFAULT_FORM_FIELDS,
+  type EventFormField,
+  type PaymentCategory,
+  type RoghaEvent,
+} from '../types/rogha';
 
 interface RegistrationFormCardProps {
   event: RoghaEvent;
   defaultPaymentNote?: string;
+}
+
+interface ScreenshotUploadFieldProps {
+  label: string;
+  attachedLabel: string;
+  hint: string;
+  preview: string;
+  uploading: boolean;
+  disabled: boolean;
+  onPick: (e: ChangeEvent<HTMLInputElement>) => void;
+  onRemove: () => void;
+}
+
+function ScreenshotUploadField({
+  label,
+  attachedLabel,
+  hint,
+  preview,
+  uploading,
+  disabled,
+  onPick,
+  onRemove,
+}: ScreenshotUploadFieldProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  return (
+    <div>
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        onChange={onPick}
+        className="sr-only"
+      />
+      {preview ? (
+        <div className="overflow-hidden rounded-[12px] border border-[#DFD0B8] bg-white">
+          <img
+            src={preview}
+            alt={`${label} preview`}
+            className="max-h-[180px] w-full object-contain p-2"
+          />
+          <div className="flex items-center justify-between gap-2 border-t border-[#DFD0B8] bg-[#FAF5EC] px-3.5 py-2">
+            <span className="text-xs font-semibold text-[#2E542B]">{attachedLabel}</span>
+            <button
+              type="button"
+              onClick={onRemove}
+              disabled={disabled}
+              className="inline-flex items-center gap-1 text-xs font-medium text-[#963322] hover:underline disabled:opacity-50"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>Remove</span>
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button
+          type="button"
+          disabled={uploading || disabled}
+          onClick={() => inputRef.current?.click()}
+          className="flex min-h-[152px] w-full flex-col items-center justify-center rounded-[12px] border-2 border-dashed border-[#D6C3A5] bg-white px-4 py-5 text-center transition-colors hover:border-[#B86128] disabled:opacity-60"
+        >
+          {uploading ? (
+            <div className="rogha-skeleton h-14 w-28 rounded-[10px]" />
+          ) : (
+            <UploadCloud className="h-6 w-6 text-[#B86128]" />
+          )}
+          <span className="mt-2 text-sm font-semibold text-[#3D2112]">
+            {uploading ? 'Uploading screenshot...' : label}
+          </span>
+          <span className="mt-0.5 text-xs leading-snug text-[#755E4D]">{hint}</span>
+        </button>
+      )}
+    </div>
+  );
 }
 
 export function RegistrationFormCard({
@@ -17,10 +95,12 @@ export function RegistrationFormCard({
     event.formFields && event.formFields.length > 0 ? event.formFields : DEFAULT_FORM_FIELDS;
 
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [paymentCategory, setPaymentCategory] = useState<PaymentCategory>('');
   const [screenshotFile, setScreenshotFile] = useState('');
   const [screenshotPreview, setScreenshotPreview] = useState('');
-  const [uploadingShot, setUploadingShot] = useState(false);
-  const shotInputRef = useRef<HTMLInputElement>(null);
+  const [studentIdFile, setStudentIdFile] = useState('');
+  const [studentIdPreview, setStudentIdPreview] = useState('');
+  const [uploadingShot, setUploadingShot] = useState<'' | 'payment' | 'studentId'>('');
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -29,28 +109,50 @@ export function RegistrationFormCard({
 
   useEffect(() => {
     setAnswers({});
+    setPaymentCategory('');
     setScreenshotFile('');
     setScreenshotPreview('');
+    setStudentIdFile('');
+    setStudentIdPreview('');
+    setUploadingShot('');
     setError(null);
     setSubmitted(null);
   }, [event.slug]);
 
   const isPaid = event.feeAmount > 0;
 
-  const handleScreenshotPick = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const handleScreenshotPick = async (
+    kind: 'payment' | 'studentId',
+    e: ChangeEvent<HTMLInputElement>
+  ) => {
+    const input = e.currentTarget;
+    const file = input.files?.[0];
     if (!file) return;
     setError(null);
-    setUploadingShot(true);
+    setUploadingShot(kind);
     try {
       const uploaded = await uploadPaymentScreenshot(file);
-      setScreenshotFile(uploaded.file);
-      setScreenshotPreview(uploaded.previewDataUrl);
+      if (kind === 'studentId') {
+        setStudentIdFile(uploaded.file);
+        setStudentIdPreview(uploaded.previewDataUrl);
+      } else {
+        setScreenshotFile(uploaded.file);
+        setScreenshotPreview(uploaded.previewDataUrl);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not upload screenshot.');
     } finally {
-      setUploadingShot(false);
-      if (shotInputRef.current) shotInputRef.current.value = '';
+      setUploadingShot('');
+      input.value = '';
+    }
+  };
+
+  const selectPaymentCategory = (category: 'regular' | 'student') => {
+    setPaymentCategory(category);
+    setError(null);
+    if (category === 'regular') {
+      setStudentIdFile('');
+      setStudentIdPreview('');
     }
   };
 
@@ -74,8 +176,16 @@ export function RegistrationFormCard({
       }
     }
 
+    if (isPaid && !paymentCategory) {
+      setError('Please choose a payment category (Regular or Student).');
+      return;
+    }
     if (isPaid && !screenshotFile) {
       setError('Please upload your payment screenshot before submitting.');
+      return;
+    }
+    if (isPaid && paymentCategory === 'student' && !studentIdFile) {
+      setError('Please upload your student ID screenshot before submitting.');
       return;
     }
 
@@ -84,12 +194,17 @@ export function RegistrationFormCard({
       const res = await submitGuestRegistration({
         eventSlug: event.slug,
         answers,
+        paymentCategory,
         screenshotFile,
+        studentIdFile: paymentCategory === 'student' ? studentIdFile : '',
       });
       setSubmitted({name: res.fullName, code: res.referenceCode});
       setAnswers({});
+      setPaymentCategory('');
       setScreenshotFile('');
       setScreenshotPreview('');
+      setStudentIdFile('');
+      setStudentIdPreview('');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not submit registration.');
     } finally {
@@ -120,7 +235,9 @@ export function RegistrationFormCard({
         <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#5C3723]">
           Thank you, <span className="font-semibold text-[#3D2112]">{submitted.name}</span>.{' '}
           {isPaid
-            ? 'Your payment screenshot is pending review. You will be notified once an organizer approves it.'
+            ? paymentCategory === 'student'
+              ? 'Your student ID and payment screenshots are pending review. You will be notified once an organizer approves it.'
+              : 'Your payment screenshot is pending review. You will be notified once an organizer approves it.'
             : 'Your registration is pending approval.'}
         </p>
 
@@ -232,11 +349,11 @@ export function RegistrationFormCard({
         })}
       </div>
 
-      {/* Payment instructions & screenshot placed cleanly inside the form flow */}
+      {/* Payment instructions & categorized proof inside the form flow */}
       {isPaid ? (
-        <div className="space-y-3 rounded-[14px] border border-[#DFD0B8] bg-[#FAF5EC] p-4 sm:p-5">
+        <div className="space-y-4 rounded-[14px] border border-[#DFD0B8] bg-[#FAF5EC] p-4 sm:p-5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h3 className="font-serif text-lg font-bold text-[#3D2112]">Payment proof</h3>
+            <h3 className="font-serif text-lg font-bold text-[#3D2112]">Payment &amp; verification</h3>
             <span className="text-sm font-semibold text-[#B86128] tabular-nums">
               {formatFee(event.feeAmount, event.feeCurrency)}
             </span>
@@ -251,55 +368,97 @@ export function RegistrationFormCard({
             <p className="text-xs leading-relaxed text-[#755E4D]">{defaultPaymentNote}</p>
           ) : null}
 
-          <input
-            ref={shotInputRef}
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            onChange={handleScreenshotPick}
-            className="sr-only"
-          />
-
-          {screenshotPreview ? (
-            <div className="overflow-hidden rounded-[12px] border border-[#DFD0B8] bg-white">
-              <img
-                src={screenshotPreview}
-                alt="Payment screenshot preview"
-                className="max-h-[220px] w-full object-contain p-2"
-              />
-              <div className="flex items-center justify-between border-t border-[#DFD0B8] bg-[#FAF5EC] px-3.5 py-2">
-                <span className="text-xs font-semibold text-[#2E542B]">Screenshot attached</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setScreenshotFile('');
-                    setScreenshotPreview('');
-                  }}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[#963322] hover:underline"
+          <div>
+            <p className="text-xs font-semibold text-[#5C3723]">
+              Payment category <span className="text-[#B86128]">*</span>
+            </p>
+            <div
+              role="radiogroup"
+              aria-label="Payment category"
+              className="mt-2 grid grid-cols-2 gap-2.5"
+            >
+              <button
+                type="button"
+                role="radio"
+                aria-checked={paymentCategory === 'regular'}
+                onClick={() => selectPaymentCategory('regular')}
+                className={`rounded-[12px] border px-3.5 py-3 text-left transition-colors ${
+                  paymentCategory === 'regular'
+                    ? 'border-[#B86128] bg-[#B86128] text-white'
+                    : 'border-[#D6C3A5] bg-white text-[#3D2112] hover:border-[#B86128]'
+                }`}
+              >
+                <span className="block text-sm font-semibold">Regular</span>
+                <span
+                  className={`mt-0.5 block text-[11px] ${
+                    paymentCategory === 'regular' ? 'text-white/85' : 'text-[#755E4D]'
+                  }`}
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  <span>Remove</span>
-                </button>
-              </div>
+                  Standard attendee
+                </span>
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={paymentCategory === 'student'}
+                onClick={() => selectPaymentCategory('student')}
+                className={`rounded-[12px] border px-3.5 py-3 text-left transition-colors ${
+                  paymentCategory === 'student'
+                    ? 'border-[#B86128] bg-[#B86128] text-white'
+                    : 'border-[#D6C3A5] bg-white text-[#3D2112] hover:border-[#B86128]'
+                }`}
+              >
+                <span className="block text-sm font-semibold">Student</span>
+                <span
+                  className={`mt-0.5 block text-[11px] ${
+                    paymentCategory === 'student' ? 'text-white/85' : 'text-[#755E4D]'
+                  }`}
+                >
+                  Student ID + payment required
+                </span>
+              </button>
+            </div>
+          </div>
+
+          {paymentCategory ? (
+            <div
+              className={`grid grid-cols-1 gap-3 ${
+                paymentCategory === 'student' ? 'sm:grid-cols-2' : ''
+              }`}
+            >
+              {paymentCategory === 'student' ? (
+                <ScreenshotUploadField
+                  label="Student ID screenshot *"
+                  attachedLabel="Student ID attached"
+                  hint="Clear photo of your student card"
+                  preview={studentIdPreview}
+                  uploading={uploadingShot === 'studentId'}
+                  disabled={uploadingShot !== '' || submitting}
+                  onPick={(e) => void handleScreenshotPick('studentId', e)}
+                  onRemove={() => {
+                    setStudentIdFile('');
+                    setStudentIdPreview('');
+                  }}
+                />
+              ) : null}
+              <ScreenshotUploadField
+                label="Payment screenshot *"
+                attachedLabel="Payment attached"
+                hint="Proof of your transfer (private)"
+                preview={screenshotPreview}
+                uploading={uploadingShot === 'payment'}
+                disabled={uploadingShot !== '' || submitting}
+                onPick={(e) => void handleScreenshotPick('payment', e)}
+                onRemove={() => {
+                  setScreenshotFile('');
+                  setScreenshotPreview('');
+                }}
+              />
             </div>
           ) : (
-            <button
-              type="button"
-              disabled={uploadingShot}
-              onClick={() => shotInputRef.current?.click()}
-              className="flex w-full flex-col items-center justify-center rounded-[12px] border-2 border-dashed border-[#D6C3A5] bg-white px-4 py-6 text-center transition-colors hover:border-[#B86128] disabled:opacity-60"
-            >
-              {uploadingShot ? (
-                <div className="rogha-skeleton h-16 w-28 rounded-[10px]" />
-              ) : (
-                <UploadCloud className="h-6 w-6 text-[#B86128]" />
-              )}
-              <span className="mt-2 text-sm font-semibold text-[#3D2112]">
-                {uploadingShot ? 'Uploading screenshot...' : 'Upload payment screenshot *'}
-              </span>
-              <span className="mt-0.5 text-xs text-[#755E4D]">
-                JPG, PNG, or WebP (private to organizers)
-              </span>
-            </button>
+            <p className="rounded-[10px] border border-dashed border-[#D6C3A5] bg-white/60 px-3.5 py-3 text-xs text-[#755E4D]">
+              Choose Regular or Student to see the required screenshot uploads.
+            </p>
           )}
         </div>
       ) : null}
@@ -312,7 +471,7 @@ export function RegistrationFormCard({
 
       <button
         type="submit"
-        disabled={submitting || uploadingShot}
+        disabled={submitting || uploadingShot !== ''}
         className="clay-btn-primary inline-flex min-h-[48px] w-full items-center justify-center px-6 py-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
       >
         {submitting ? 'Submitting application...' : 'Submit registration'}
