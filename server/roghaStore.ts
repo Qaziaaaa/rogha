@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import https from 'node:https';
 import {Binary, MongoClient, type Db} from 'mongodb';
 
 export type EventStatus = 'upcoming' | 'done';
@@ -685,12 +686,74 @@ function sortEvents(list: RoghaEvent[]): RoghaEvent[] {
 
 // --- Image Storage (MongoDB + memory fallback; zero local disk writes) ---
 
+function cloudinaryConfig() {
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
+  const apiKey = process.env.CLOUDINARY_API_KEY?.trim();
+  const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();
+  if (!cloudName || !apiKey || !apiSecret) return null;
+  const folder = (process.env.CLOUDINARY_FOLDER?.trim() || 'rogha').replace(/^\/+|\/+$/g, '');
+  return {cloudName, apiKey, apiSecret, folder};
+}
+
+function cloudinarySignature(params: Record<string, string>, apiSecret: string): string {
+  const toSign = Object.keys(params)
+    .sort()
+    .filter((k) => params[k] !== undefined && params[k] !== '')
+    .map((k) => `${k}=${params[k]}`)
+    .join('&');
+  return crypto.createHash('sha1').update(toSign + apiSecret).digest('hex');
+}
+
+async function uploadToCloudinary(input: {
+  buffer: Buffer;
+  contentType: string;
+}): Promise<string> {
+  const cfg = cloudinaryConfig();
+  if (!cfg) throw new Error('Cloudinary is not configured.');
+  const timestamp = Math.floor(Date.now() / 1000);
+  const params: Record<string, string> = {folder: cfg.folder, timestamp: String(timestamp)};
+  const signature = cloudinarySignature(params, cfg.apiSecret);
+  const url = `https://api.cloudinary.com/v1_1/${cfg.cloudName}/image/upload`;
+  const boundary = '----rogha' + crypto.randomBytes(8).toString('hex');
+  const parts: Buffer[] = [];
+  const add = (name: string, val: string) => parts.push(Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${val}\r\n`));
+  add('file', `data:${input.contentType};base64,${input.buffer.toString('base64')}`);
+  add('api_key', cfg.apiKey);
+  add('timestamp', String(timestamp));
+  add('folder', cfg.folder);
+  add('signature', signature);
+  parts.push(Buffer.from(`--${boundary}--\r\n`));
+  const payload = Buffer.concat(parts);
+  const raw = await new Promise<{status: number; body: string}>((resolve, reject) => {
+    const req = https.request(url, {method: 'POST', headers: {'Content-Type': `multipart/form-data; boundary=${boundary}`, 'Content-Length': payload.length}, timeout: 30000}, (res) => {
+      let d = ''; res.on('data', (c) => (d += c)); res.on('end', () => resolve({status: res.statusCode || 0, body: d}));
+    });
+    req.on('error', reject);
+    req.on('timeout', () => req.destroy(new Error('Cloudinary upload timed out')));
+    req.write(payload); req.end();
+  });
+
+  let json: any = {};
+  try { json = JSON.parse(raw.body); } catch {}
+  if (raw.status < 200 || raw.status >= 300 || !json.secure_url) {
+    throw new Error(json?.error?.message || 'Cloudinary upload failed.');
+  }
+  return String(json.secure_url);
+}
+
+function isCloudinaryUrl(value: string): boolean {
+  return /^https?:\/\/res\.cloudinary\.com\//.test(value) || /^https?:\/\/[a-z0-9.-]*cloudinary\.com\//.test(value);
+}
+
 export async function saveImageAsset(input: {
   buffer: Buffer;
   contentType: string;
   ext: 'jpg' | 'png' | 'webp';
   visibility: 'public' | 'private';
 }): Promise<string> {
+  if (input.visibility === 'public' && cloudinaryConfig()) {
+    return uploadToCloudinary(input);
+  }
   await initStore();
   const filename = `${crypto.randomUUID()}.${input.ext}`;
   const record: StoredImageRecord = {
@@ -711,8 +774,14 @@ export async function saveImageAsset(input: {
 export async function getImageAsset(
   filename: string,
   expectedVisibility: 'public' | 'private'
-): Promise<{buffer: Buffer; contentType: string} | null> {
+): Promise<{buffer: Buffer; contentType: string; redirectUrl?: string} | null> {
   await initStore();
+  if (isCloudinaryUrl(filename)) {
+    if (expectedVisibility === 'public') {
+      return {buffer: Buffer.alloc(0), contentType: 'image/jpeg', redirectUrl: filename};
+    }
+    return null;
+  }
   if (!isValidImageFilename(filename)) return null;
   let doc: StoredImageRecord | null = null;
   if (cache.db) {
@@ -731,6 +800,31 @@ export async function getImageAsset(
 }
 
 export async function deleteImageAsset(filename: string): Promise<void> {
+  if (!filename) return;
+  if (isCloudinaryUrl(filename)) {
+    const cfg = cloudinaryConfig();
+    if (!cfg) return;
+    try {
+      const m = filename.match(/\/image\/(?:upload|authenticated)\/(?:v\d+\/)?(.+)$/);
+      if (!m) return;
+      const publicId = m[1].replace(/\.[a-z0-9]+$/i, '');
+      const timestamp = Math.floor(Date.now() / 1000);
+      const type = filename.includes('/image/authenticated/') ? 'authenticated' : 'upload';
+      const sig = cloudinarySignature({public_id: publicId, timestamp: String(timestamp)}, cfg.apiSecret);
+      await new Promise<void>((resolve) => {
+        const boundary = '----rogha' + crypto.randomBytes(8).toString('hex');
+        const parts: Buffer[] = [];
+        const add = (name: string, val: string) => parts.push(Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${val}\r\n`));
+        add('public_id', publicId); add('api_key', cfg.apiKey); add('timestamp', String(timestamp)); add('signature', sig);
+        parts.push(Buffer.from(`--${boundary}--\r\n`));
+        const payload = Buffer.concat(parts);
+        const req = https.request(`https://api.cloudinary.com/v1_1/${cfg.cloudName}/image/destroy`, {method:'POST', headers:{'Content-Type':`multipart/form-data; boundary=${boundary}`,'Content-Length':payload.length}, timeout:20000}, (res)=>{res.resume(); res.on('end',()=>resolve());});
+        req.on('error',()=>resolve()); req.on('timeout',()=>{req.destroy(); resolve();});
+        req.write(payload); req.end();
+      });
+    } catch {}
+    return;
+  }
   await initStore();
   if (!isValidImageFilename(filename)) return;
   if (cache.db) {

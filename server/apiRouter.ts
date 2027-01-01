@@ -215,7 +215,7 @@ export function createApiApp() {
     }
   });
 
-  // Public gallery / cover image served straight from MongoDB
+  // Public gallery / cover image served from MongoDB
   app.get('/api/images/:filename', async (req, res) => {
     const filename = String(req.params.filename || '');
     if (!isValidImageFilename(filename)) {
@@ -226,6 +226,10 @@ export function createApiApp() {
       const asset = await getImageAsset(filename, 'public');
       if (!asset) {
         res.status(404).end();
+        return;
+      }
+      if (asset.redirectUrl) {
+        res.redirect(302, asset.redirectUrl);
         return;
       }
       res.setHeader('Content-Type', asset.contentType);
@@ -363,8 +367,9 @@ export function createApiApp() {
   app.post('/api/admin/uploads', requireAdmin, uploadJsonBody, async (req, res) => {
     try {
       const parsed = parseBase64Image(req.body?.dataUrl);
-      const filename = await saveImageAsset({...parsed, visibility: 'public'});
-      res.status(201).json({url: `/api/images/${filename}`});
+      const stored = await saveImageAsset({...parsed, visibility: 'public'});
+      const url = /^https?:\/\//i.test(stored) ? stored : `/api/images/${stored}`;
+      res.status(201).json({url});
     } catch (err) {
       res.status(400).json({
         error: err instanceof Error ? err.message : 'Upload failed.',
