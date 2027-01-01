@@ -550,6 +550,8 @@ export async function initStore(): Promise<void> {
       await db
         .collection<EventRegistration>('registrations')
         .createIndex({eventSlug: 1, createdAt: -1});
+      await db.collection<EventRegistration>('registrations').createIndex({email: 1});
+      await db.collection<EventRegistration>('registrations').createIndex({referenceCode: 1});
       await db.collection<GalleryPhoto>('gallery').createIndex({id: 1}, {unique: true});
       await db.collection<StoredImageRecord>('images').createIndex({filename: 1}, {unique: true});
 
