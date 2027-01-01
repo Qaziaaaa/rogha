@@ -94,6 +94,48 @@ export function createApiApp() {
   app.set('trust proxy', true);
   app.disable('x-powered-by');
 
+  // Security headers for all API responses
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    next();
+  });
+
+  // Simple in-memory per-IP rate limiter for sensitive public endpoints
+  const rateBuckets = new Map<string, {count: number; resetAt: number}>();
+  function rateLimit(keyPrefix: string, maxRequests: number, windowMs: number) {
+    return (req: Request, res: Response, next: NextFunction): void => {
+      const ip = req.ip || req.socket.remoteAddress || 'unknown';
+      const key = `${keyPrefix}:${ip}`;
+      const now = Date.now();
+      const bucket = rateBuckets.get(key);
+      if (!bucket || now >= bucket.resetAt) {
+        if (rateBuckets.size > 5000) {
+          for (const [k, v] of rateBuckets) {
+            if (now >= v.resetAt) rateBuckets.delete(k);
+          }
+        }
+        rateBuckets.set(key, {count: 1, resetAt: now + windowMs});
+        next();
+        return;
+      }
+      if (bucket.count >= maxRequests) {
+        res.status(429).json({error: 'Too many requests. Please try again shortly.'});
+        return;
+      }
+      bucket.count += 1;
+      next();
+    };
+  }
+
+  const limitLogin = rateLimit('login', 10, 15 * 60 * 1000);
+  const limitSetup = rateLimit('setup', 5, 15 * 60 * 1000);
+  const limitUpload = rateLimit('upload', 20, 15 * 60 * 1000);
+  const limitRegister = rateLimit('register', 10, 15 * 60 * 1000);
+  const limitStatus = rateLimit('status', 20, 5 * 60 * 1000);
+
   const jsonBody = express.json({limit: '1mb'});
   const uploadJsonBody = express.json({limit: '4.4mb'});
 
@@ -241,7 +283,7 @@ export function createApiApp() {
   });
 
   // Guest payment screenshot upload (stored privately in MongoDB)
-  app.post('/api/uploads/screenshot', uploadJsonBody, async (req, res) => {
+  app.post('/api/uploads/screenshot', limitUpload, uploadJsonBody, async (req, res) => {
     try {
       const parsed = parseBase64Image(req.body?.dataUrl);
       const filename = await saveImageAsset({...parsed, visibility: 'private'});
@@ -254,7 +296,7 @@ export function createApiApp() {
   });
 
   // Guest event registration submission (supports dynamic custom fields)
-  app.post('/api/registrations', jsonBody, async (req, res) => {
+  app.post('/api/registrations', limitRegister, jsonBody, async (req, res) => {
     try {
       const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<
         string,
@@ -286,7 +328,7 @@ export function createApiApp() {
   });
 
   // Public self-serve registration status check (by email or pass code)
-  app.post('/api/registrations/status', jsonBody, async (req, res) => {
+  app.post('/api/registrations/status', limitStatus, jsonBody, async (req, res) => {
     try {
       const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<
         string,
@@ -310,7 +352,7 @@ export function createApiApp() {
     }
   });
 
-  app.post('/api/auth/setup', jsonBody, async (req, res) => {
+  app.post('/api/auth/setup', limitSetup, jsonBody, async (req, res) => {
     try {
       const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<
         string,
@@ -324,7 +366,7 @@ export function createApiApp() {
     }
   });
 
-  app.post('/api/auth/login', jsonBody, async (req, res) => {
+  app.post('/api/auth/login', limitLogin, jsonBody, async (req, res) => {
     try {
       const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<
         string,

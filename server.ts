@@ -29,11 +29,13 @@ function getBaseUrl(req: Request): string {
   if (configured && /^https?:\/\//.test(configured) && !configured.includes('MY_APP_URL')) {
     return configured.replace(/\/+$/, '');
   }
-  const proto = (req.headers['x-forwarded-proto'] as string)?.split(',')[0]?.trim() || req.protocol;
-  const host =
+  const rawProto = (req.headers['x-forwarded-proto'] as string)?.split(',')[0]?.trim();
+  const proto = rawProto === 'http' || rawProto === 'https' ? rawProto : req.protocol;
+  const rawHost =
     (req.headers['x-forwarded-host'] as string)?.split(',')[0]?.trim() ||
     req.get('host') ||
     'localhost:3000';
+  const host = /^[a-zA-Z0-9.:-]+$/.test(rawHost) ? rawHost : 'localhost:3000';
   return `${proto}://${host}`;
 }
 
