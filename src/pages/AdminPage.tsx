@@ -3,6 +3,8 @@ import {Link} from 'react-router-dom';
 import {
   CalendarDays,
   ExternalLink,
+  Eye,
+  EyeOff,
   Images,
   Loader2,
   LogOut,
@@ -43,6 +45,7 @@ export function AdminPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [authSubmitting, setAuthSubmitting] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
@@ -191,17 +194,27 @@ export function AdminPage() {
               <label htmlFor="admin-pass" className="block text-xs font-semibold text-[#5C3723]">
                 Password
               </label>
-              <input
-                id="admin-pass"
-                type="password"
-                required
-                autoComplete={needsSetup ? 'new-password' : 'current-password'}
-                minLength={needsSetup ? 8 : 1}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={needsSetup ? 'At least 8 characters' : 'Enter password'}
-                className="clay-input mt-1.5 min-h-[46px] w-full px-3.5 py-2.5 text-base text-[#3D2112] sm:text-sm"
-              />
+              <div className="relative mt-1.5">
+                <input
+                  id="admin-pass"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  autoComplete={needsSetup ? 'new-password' : 'current-password'}
+                  minLength={needsSetup ? 8 : 1}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={needsSetup ? 'At least 8 characters' : 'Enter password'}
+                  className="clay-input min-h-[46px] w-full py-2.5 pl-3.5 pr-11 text-base text-[#3D2112] sm:text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute inset-y-0 right-0 inline-flex items-center justify-center px-3 text-[#755E4D] hover:text-[#3D2112] focus:outline-none"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
             </div>
 
             {needsSetup ? (
@@ -209,17 +222,27 @@ export function AdminPage() {
                 <label htmlFor="admin-confirm" className="block text-xs font-semibold text-[#5C3723]">
                   Confirm password
                 </label>
-                <input
-                  id="admin-confirm"
-                  type="password"
-                  required
-                  autoComplete="new-password"
-                  minLength={8}
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Re-enter password"
-                  className="clay-input mt-1.5 min-h-[46px] w-full px-3.5 py-2.5 text-base text-[#3D2112] sm:text-sm"
-                />
+                <div className="relative mt-1.5">
+                  <input
+                    id="admin-confirm"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    autoComplete="new-password"
+                    minLength={8}
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Re-enter password"
+                    className="clay-input min-h-[46px] w-full py-2.5 pl-3.5 pr-11 text-base text-[#3D2112] sm:text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute inset-y-0 right-0 inline-flex items-center justify-center px-3 text-[#755E4D] hover:text-[#3D2112] focus:outline-none"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
               </div>
             ) : null}
 
